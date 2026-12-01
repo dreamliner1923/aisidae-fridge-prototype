@@ -4,17 +4,17 @@ AI 기능이 없는 일반 냉장고(지금 쓰는 냉장고)에 **탈부착 AI 
 
 > 중앙대학교 「AI시대 문제해결을 위한 디자인사고」(2026-2) 기말 팀 프로젝트
 
-**▶ 시연 링크:** `https://<아이디>.github.io/<저장소이름>/` *(GitHub Pages를 켜면 이 주소가 생깁니다)*
+**▶ 시연 링크: [https://dreamliner1923.github.io/aisidae-fridge-prototype/](https://dreamliner1923.github.io/aisidae-fridge-prototype/)**
 
 PC, 맥, 아이폰, 갤럭시, 아이패드 어디서든 브라우저에서 열고 눌러 볼 수 있습니다.
 
 | PC 화면 (냉장고 + 앱 연동) | 냉장고 문 열기 |
 |---|---|
-| ![인식 화면](screenshots/01_desktop_recognition.png) | ![냉장고](screenshots/02_fridge_open.png) |
+| ![인식 화면](01_desktop_recognition.png) | ![냉장고](02_fridge_open.png) |
 
 | 모바일 홈 (임박 알림) | 요리 후 수량 정리 |
 |---|---|
-| ![홈](screenshots/03_mobile_home.png) | ![요리](screenshots/04_mobile_cook.png) |
+| ![홈](03_mobile_home.png) | ![요리](04_mobile_cook.png) |
 
 ## 문제 정의
 - **대상:** 원룸에서 일반 냉장고를 쓰며 혼자 사는 자취생

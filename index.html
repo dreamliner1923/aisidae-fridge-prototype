@@ -212,7 +212,7 @@ body.narrow #sheet{padding-bottom:max(24px,calc(env(safe-area-inset-bottom) + 16
 @keyframes scan{50%{top:calc(100% - 3px)}}
 /* ---------- fridge ---------- */
 #fridgeFit{position:relative;flex:none;margin:4px 0 6px}
-#fridgeWrap{position:absolute;left:0;top:0;width:430px;height:560px;transform-origin:0 0}
+#fridgeWrap{position:absolute;left:0;top:0;width:430px;height:630px;transform-origin:0 0}
 .fbody{position:absolute;left:56px;top:4px;width:310px;height:548px;border-radius:12px;background:#26292b;box-shadow:0 26px 44px rgba(30,50,40,.22)}
 .kick{position:absolute;left:64px;top:550px;width:294px;height:7px;background:#1a1c1d;border-radius:0 0 4px 4px}
 .comp{position:absolute;left:61px;width:300px}
@@ -226,8 +226,17 @@ body.narrow #sheet{padding-bottom:max(24px,calc(env(safe-area-inset-bottom) + 16
 .comp.open .door.l{transform:translateX(-100%) skewY(-7deg) scaleX(.34)}
 .comp.open .door.r{transform:translateX(100%) skewY(7deg) scaleX(.34)}
 .door.dw{left:0;right:0;display:flex;gap:3px}
-.door.dw{transform-origin:50% 100%}
-.comp.freezer.open .door.dw{transform:scaleY(.3)}
+.door.dw{transform-origin:50% 0}
+.comp.freezer.open .door.dw{transform:translateY(66px) scale(1.05)}
+.comp.freezer .inner{background:linear-gradient(#15181a,#2a2e31)!important;box-shadow:inset 0 0 0 4px #1d2022!important}
+.bin{position:absolute;left:-8px;width:316px;top:4px;height:64px;z-index:19;opacity:0;transition:opacity .2s;pointer-events:none;
+-webkit-clip-path:polygon(7% 0,93% 0,100% 100%,0 100%);clip-path:polygon(7% 0,93% 0,100% 100%,0 100%);
+background:linear-gradient(#cfdde6,#eef5f9 35%,#f7fbfd);display:flex;align-items:flex-end;gap:14px;padding:0 34px 4px}
+.comp.freezer.open .bin{opacity:1;pointer-events:auto;transition:opacity .2s .15s}
+.bin::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,0))}
+.bin .fi{position:relative;left:auto!important;top:auto!important;width:auto;font-size:25px;animation:none}
+.bin .fi svg{width:26px;height:26px}
+.bin .fzlabel{white-space:nowrap;position:relative;left:auto;top:auto;margin-left:auto;margin-bottom:6px;font-size:9px}
 .comp:not(.open) .inner{visibility:hidden;transition:visibility 0s .55s}
 .face{position:absolute;inset:0;border-radius:6px;transition:opacity .15s .2s;overflow:hidden}
 .face.front{background:linear-gradient(165deg,#ffffff 0%,#f3f2ef 45%,#e5e3de 100%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.07)}
@@ -669,7 +678,7 @@ function renderFridge(){
  const mainItems=S.phys.filter(p=>isMain(p.slot)).map(p=>itemHTML(p,true)).join("");
  const fzItems=S.phys.filter(p=>p.slot&&p.slot[0]==="F").map(p=>itemHTML(p,false)).join("");
  $("#fridgeWrap").innerHTML='<div class="fbody"></div><div class="kick"></div>'
- +'<div class="comp freezer'+(S.door.freezer?" open":"")+'"><div class="inner">'+fzItems+'<span class="fzlabel">❄️ 냉동실 · 카메라 미설치(직접/영수증 등록)</span></div>'
+ +'<div class="comp freezer'+(S.door.freezer?" open":"")+'"><div class="inner"></div><div class="bin">'+fzItems+'<span class="fzlabel">❄️ 카메라 미설치 · 직접 등록</span></div>'
  +'<div class="door dw" data-a="door" data-d="freezer"><div class="dwf"></div><div class="dwf"></div></div></div>'
  +'<div class="comp main'+(S.door.main?" open":"")+'"><div class="inner"><div class="shelfL" style="top:31%"></div><div class="shelfL" style="top:60%"></div><div class="drawerL"></div>'
  +'<div class="pocket" style="top:22%"></div><div class="pocket" style="top:52%"></div><div class="pocket" style="top:82%"></div>'
@@ -680,6 +689,7 @@ function renderFridge(){
  +(!S.door.main&&!S.shot?'<div class="pulsehint">👆 눌러서 문 열기</div>':"")+'</div>';
  $("#fridgeMeta").textContent=S.size+" (AI 기능 없는 일반 모델) · 탈부착 카메라 "+S.cams+"대 · 마지막 촬영 "+(S.shot?S.shot.time:"없음");
  $("#fridgeCtl").innerHTML=S.door.main?'<span class="ctlmsg lv">문 열림 감지 · 닫힐 때 촬영해요</span><button class="btn sm" data-a="door" data-d="main">문 닫기 · 촬영</button>'
+  :S.door.freezer?'<span class="ctlmsg">냉동 서랍 열림 · 카메라 없음</span><button class="btn sm sec" data-a="door" data-d="freezer">서랍 닫기</button>'
   :'<span class="ctlmsg">냉장실 문을 눌러 열어 보세요</span>';
  const out=S.phys.filter(p=>p.slot==="OUT");
  $("#tray").innerHTML='<h4>냉장고 밖 <small>'+(S.door.main?"눌러서 냉장고에 넣기":"문을 연 뒤 눌러서 넣어요")+'</small></h4><div class="trayItems">'
@@ -735,7 +745,7 @@ const A={
  door:d=>{if(S.busy)return;const k=d.d;
   if(k==="freezer"){S.door.freezer=!S.door.freezer;renderFridge();return}
   if(!S.door.main){S.door.main=true;renderFridge();return}
-  S.busy=true;snapAnim(()=>{S.door.main=false;renderFridge();fToast("📡 사진 전송 → AI 인식 중…",null,1100);
+  S.busy=true;snapAnim(()=>{S.door.main=false;S.door.freezer=false;renderFridge();fToast("📡 사진 전송 → AI 인식 중…",null,1100);
    setTimeout(()=>{S.busy=false;afterCapture(capture())},1000)})},
  putIn:d=>{if(!S.door.main){toast("냉장고 문을 먼저 열어 주세요");return}const p=phys(d.pid);const slot=(ORDER[CAT[p.k].place]||ORDER.shelf).find(s=>!occupied(s));
   if(!slot){toast("냉장고에 자리가 없어요");return}p.slot=slot;renderFridge()},
@@ -795,8 +805,8 @@ function layout(){
   $("#phoneBox").style.width=414*s+"px";$("#phoneBox").style.height=868*s+"px";$("#phone").style.transform="scale("+s+")"}
  else{$("#phoneBox").style.width="";$("#phoneBox").style.height="";$("#phone").style.transform=""}
  const fp=$("#fridgePane");const fw=fp.clientWidth-24;const fh=fp.clientHeight;
- let fs=Math.min(1.15,fw/430,Math.max(narrow?.6:.55,(fh-(narrow?250:280))/560));
- $("#fridgeFit").style.width=430*fs+"px";$("#fridgeFit").style.height=560*fs+"px";$("#fridgeWrap").style.transform="scale("+fs+")";
+ let fs=Math.min(1.15,fw/430,Math.max(narrow?.6:.55,(fh-(narrow?250:280))/630));
+ $("#fridgeFit").style.width=430*fs+"px";$("#fridgeFit").style.height=630*fs+"px";$("#fridgeWrap").style.transform="scale("+fs+")";
 }
 window.addEventListener("resize",layout);
 window.addEventListener("orientationchange",()=>setTimeout(layout,200));

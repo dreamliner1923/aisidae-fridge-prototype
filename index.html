@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f3a33">
+<meta name="robots" content="noindex, nofollow">
+<title>AI 식재료 관리 · 인터랙티브 프로토타입</title>
+<style>
+:root{--g9:#1f3a33;--g8:#2a4a42;--g6:#3e7d63;--g4:#7fb89b;--g3:#b9d6c6;--g1:#e8f1ec;--g0:#f4f8f6;--red:#e5484d;--org:#e07b00;--ink:#1d2421;--mut:#6b7772;--line:#e6ebe8;
+--font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR","Segoe UI",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:var(--font);color:var(--ink);background:linear-gradient(160deg,#dbe7e1,#eef3f0 45%,#dfe9e4);overflow:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;height:100vh;height:100dvh;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:inherit}
+input,select{font:inherit;color:inherit}
+input{-webkit-user-select:text;user-select:text}
+/* ---------- top bar ---------- */
+#top{flex:none;display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--g9);color:#fff}
+.brand{display:flex;align-items:baseline;gap:8px;min-width:0}
+.brand b{font-size:16px;white-space:nowrap}.brand span{font-size:12px;opacity:.65;white-space:nowrap}
+.sim{margin-left:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);padding:6px 12px;border-radius:99px;font-size:14px;white-space:nowrap}
+.simlbl{font-size:11px;opacity:.7}
+.tbtns{display:flex;gap:6px}
+.tb{padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.13);color:#fff;font-size:13px;font-weight:700;white-space:nowrap;text-align:center}
+.tb.primary{background:#7fd1a8;color:var(--g9)}
+.tb:active{transform:scale(.96)}
+#switcher{display:none}
+#stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#fridgePane{position:relative;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 18px 30px;display:flex;flex-direction:column;align-items:center}
+#fridgePane>*{flex:none}
+#phonePane{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.paneHead{text-align:center;margin-bottom:4px}
+.paneHead b{font-size:17px;color:var(--g9)}
+.paneHead small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+/* ---------- narrow (phones, iPad portrait) ---------- */
+body.narrow #top{flex-wrap:wrap;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;gap:8px}
+body.narrow .brand span{display:none}
+body.narrow .tbtns{width:100%}
+body.narrow .tb{flex:1;padding:9px 4px;font-size:12.5px}
+body.narrow .tb.icon{flex:0 0 40px}
+body.narrow #switcher{flex:none;display:flex;gap:6px;padding:6px 10px;background:var(--g8)}
+#switcher button{flex:1;padding:8px;border-radius:10px;color:#cfe3d9;font-weight:700;font-size:14px;text-align:center}
+#switcher button.on{background:#fff;color:var(--g9)}
+body.narrow #stage{display:block;position:relative}
+body.narrow #fridgePane,body.narrow #phonePane{position:absolute;inset:0}
+body.narrow.v-app #fridgePane{display:none}
+body.narrow.v-fridge #phonePane{display:none}
+/* ---------- phone frame ---------- */
+#phoneBox{position:relative;flex:none}
+#phone{position:absolute;left:0;top:0;width:414px;height:868px;border-radius:62px;background:#0d0f10;padding:12px;transform-origin:0 0;box-shadow:0 0 0 2px #3a3f42,0 30px 60px rgba(20,40,30,.35)}
+#phone::before,#phone::after{content:"";position:absolute;background:#2a2e30;border-radius:3px}
+#phone::before{left:-4px;top:170px;width:4px;height:60px;box-shadow:0 80px 0 #2a2e30}
+#phone::after{right:-4px;top:220px;width:4px;height:90px}
+#island{position:absolute;top:23px;left:50%;width:122px;height:35px;margin-left:-61px;background:#000;border-radius:20px;z-index:90}
+#app{position:absolute;inset:12px;border-radius:50px;overflow:hidden;background:#f4f7f5;display:flex;flex-direction:column}
+body.narrow #phoneBox{width:100%!important;height:100%!important}
+body.narrow #phone{width:100%;height:100%;border-radius:0;padding:0;transform:none!important;box-shadow:none;background:#f4f7f5}
+body.narrow #phone::before,body.narrow #phone::after,body.narrow #island,body.narrow #sbar{display:none}
+body.narrow #app{inset:0;border-radius:0}
+#sbar{flex:none;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 40px;font-weight:700;font-size:16px}
+#sbar .si{display:flex;gap:6px;align-items:center}
+#screen{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:14px}
+/* ---------- tabs ---------- */
+#tabs{flex:none;display:flex;background:rgba(255,255,255,.97);border-top:1px solid var(--line);padding-bottom:22px}
+body.narrow #tabs{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:8px;font-size:11px;color:#9aa5a0;position:relative;text-align:center}
+.tab.on{color:var(--g8);font-weight:700}
+.tab svg{width:24px;height:24px}
+.tab .camb{width:52px;height:52px;border-radius:50%;background:var(--g8);color:#fff;margin-top:-22px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px rgba(42,74,66,.35);border:3px solid #fff}
+.tab .camb svg{width:26px;height:26px}
+.dot{position:absolute;top:3px;left:calc(50% + 7px);min-width:17px;height:17px;border-radius:9px;background:var(--red);color:#fff;font-size:10.5px;line-height:17px;padding:0 4px;font-weight:700;text-align:center}
+/* ---------- app common ---------- */
+.hd{display:flex;align-items:center;gap:8px;padding:8px 18px 12px}
+.hd h1{font-size:25px;font-weight:800;letter-spacing:-.5px}
+.hd .grow{flex:1;min-width:0}
+.sub{font-size:12.5px;color:var(--mut)}
+.back{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fff;font-size:22px;color:var(--g8);flex:none}
+.iconbtn{width:38px;height:38px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--g8);flex:none;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.card{display:block;width:calc(100% - 32px);background:#fff;border-radius:18px;margin:0 16px 12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+button.card:active,.row:active{opacity:.75}
+.ch{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:4px}
+.ch b{font-size:16px}.ch span{color:var(--mut);font-size:18px}
+.row{display:flex;width:100%;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.card .row:first-of-type{border-top:0}
+.ch+.row,.note+.row{border-top:0}
+.ic{width:44px;height:44px;border-radius:13px;background:var(--g1);display:flex;align-items:center;justify-content:center;font-size:25px;flex:none;line-height:1}
+.ic svg{width:30px;height:30px}
+.ic.xl{width:72px;height:72px;border-radius:20px;font-size:42px}.ic.xl svg{width:50px;height:50px}
+.ic.r{background:#fde8e8}.ic.o{background:#fff1dc}.ic.i{background:#e8eefc}
+.rm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rm b{font-size:15px}.rm small{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.rr small{font-size:12px;color:var(--mut)}
+.badge{font-weight:800;font-size:12.5px;padding:4px 9px;border-radius:99px;background:var(--g1);color:var(--g6);white-space:nowrap}
+.badge.r{background:#fde8e8;color:var(--red)}.badge.o{background:#fff1dc;color:var(--org)}.badge.gray{background:#eef0ef;color:var(--mut)}
+.tag{display:inline-block;font-style:normal;font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:6px;background:#eef0ef;color:var(--mut);margin-left:4px;vertical-align:1px}
+.tag.ok{background:#e3f4ea;color:var(--g6)}.tag.w{background:#fff1dc;color:var(--org)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:13px 16px;border-radius:14px;font-weight:700;background:var(--g8);color:#fff;font-size:15px;text-align:center}
+.btn:active{transform:scale(.98)}
+.btn.sec{background:var(--g1);color:var(--g8)}.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}.btn.danger{background:#fff;border:1px solid #f3c5c6;color:var(--red)}
+.btn.sm{padding:9px 13px;font-size:13.5px;border-radius:11px}
+.btn.full{width:100%}
+.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.pad{padding:0 16px;display:flex;flex-direction:column;gap:8px}
+.empty{color:var(--mut);font-size:14px;text-align:center;padding:16px 4px;line-height:1.6}
+.note{font-size:12.5px;color:var(--mut);line-height:1.5;margin:6px 0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{padding:7px 13px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:13px;white-space:nowrap;flex:none}
+.chip.on{background:var(--g8);color:#fff;border-color:var(--g8)}
+.search{margin:0 16px 10px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:0 12px;border:1px solid var(--line)}
+.search input{flex:1;border:0;outline:0;background:none;padding:11px 0;font-size:15px;min-width:0}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.stepper button{width:34px;height:32px;font-size:18px;background:#f3f6f4;text-align:center;font-weight:700;color:var(--g8)}
+.stepper span{min-width:42px;text-align:center;font-weight:800;font-size:14px}
+.kv{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;flex-wrap:wrap}
+.kv:first-child{border-top:0}
+.kv>span:first-child{width:64px;color:var(--mut);font-size:13px;flex:none}
+.kv input[type=date],.kv select,.fsel{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;font-size:14px;min-height:34px;max-width:170px}
+.seg{display:inline-flex;background:#eef2f0;border-radius:10px;padding:3px}
+.seg button{padding:6px 14px;border-radius:8px;font-size:13.5px;font-weight:700;color:var(--mut)}
+.seg button.on{background:#fff;color:var(--g8);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tog{width:46px;height:28px;border-radius:14px;background:#d5dbd8;position:relative;transition:.2s;flex:none}
+.tog i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tog.on{background:var(--g6)}.tog.on i{left:21px}
+/* home */
+.camstat{display:flex;align-items:center;gap:12px}
+.live{width:10px;height:10px;border-radius:50%;background:#2fbf71;box-shadow:0 0 0 4px rgba(47,191,113,.2);flex:none;animation:pulse 2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(47,191,113,.08)}}
+.camstat b{font-size:14.5px;display:block}.camstat small{font-size:12px;color:var(--mut)}
+.stats{display:flex;gap:8px;margin:0 16px 12px}
+.stat{flex:1;background:#fff;border-radius:16px;padding:12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.stat b{display:block;font-size:22px;font-weight:800}.stat small{font-size:12px;color:var(--mut)}
+.stat.r b{color:var(--red)}.stat.o b{color:var(--org)}
+.alertcard{display:flex;align-items:center;gap:10px;background:var(--g8);color:#fff}
+.alertcard b{flex:1}
+.rec{background:linear-gradient(135deg,#2a4a42,#3e7d63);color:#fff}
+.rec .sub{color:#cfe6da}.rec b{display:block;font-size:18px;margin:4px 0}.rec small{font-size:13px;color:#d9eee3}
+/* camera screen */
+.mini{position:relative;width:100%;aspect-ratio:260/376;max-height:330px;margin:0 auto;border-radius:12px;background:linear-gradient(#e9f1f6,#dfe9ef);overflow:hidden;border:6px solid #dfe5e8}
+.mini .shelf{position:absolute;left:3%;right:24%;height:3px;background:rgba(140,185,205,.7)}
+.mini .drawer{position:absolute;left:3%;right:24%;top:63%;bottom:3%;border:2px solid rgba(140,185,205,.7);border-radius:6px}
+.bb{position:absolute;width:17%;display:flex;flex-direction:column;align-items:center;font-size:24px;line-height:1.1;border:2px solid #22c55e;border-radius:6px;padding:2px 0 0;background:rgba(34,197,94,.06)}
+.bb svg{width:26px;height:26px}
+.bb em{position:absolute;top:-15px;left:-2px;font-style:normal;font-size:9.5px;font-weight:800;background:#22c55e;color:#fff;padding:1px 4px;border-radius:4px 4px 4px 0;white-space:nowrap}
+.bb.q{border:2px dashed var(--org);background:rgba(224,123,0,.08)}
+.bb.q em{background:var(--org)}
+.bb.q i{filter:blur(3px) grayscale(1);opacity:.6;font-style:normal}
+.bb.back{transform:scale(.82);transform-origin:50% 100%}
+.cap{font-size:12px;color:var(--mut);text-align:center;margin-top:8px}
+.pch{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.pc.warn{border:1.5px solid #ffd8a8}
+.acts{display:flex;gap:8px;padding:0 16px 12px}
+.acts .btn{flex:1;padding:12px 6px;font-size:13.5px;flex-direction:column;gap:3px}
+.acts .btn i{font-style:normal;font-size:20px}
+/* detail */
+.hero{display:flex;align-items:center;gap:14px;padding:0 18px 14px}
+.hero h2{font-size:22px}.hero small{color:var(--mut);font-size:13px}
+.hero .grow{flex:1}
+.info h3{font-size:14.5px;margin:12px 0 4px}.info h3:first-child{margin-top:0}
+.info p{font-size:14px;line-height:1.55;color:#3a4540}
+.src{display:block;margin-top:12px;font-size:11.5px;color:#98a29d}
+/* recipe */
+.ing{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.ing span{font-size:12px;padding:3px 8px;border-radius:8px;background:var(--g1);color:var(--g6);font-weight:700}
+.ing span.no{background:#f0f2f1;color:#9aa5a0}.ing span.u{background:#fde8e8;color:var(--red)}
+.rcard{display:flex;gap:12px;align-items:flex-start}
+.rcard .ri{font-size:34px;width:56px;height:56px;border-radius:16px;background:var(--g1);display:flex;align-items:center;justify-content:center;flex:none}
+.steps{counter-reset:s;list-style:none}
+.steps li{counter-increment:s;display:flex;gap:10px;font-size:14px;line-height:1.5;padding:7px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.steps li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;background:var(--g8);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.il{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.il:first-child{border-top:0}
+.il .ic{width:34px;height:34px;font-size:19px;border-radius:10px}.il .ic svg{width:24px;height:24px}
+.il .grow{flex:1}
+/* notes */
+.nrow.unread b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-left:6px;vertical-align:2px}
+/* banner / toast / sheet */
+#banner{position:absolute;left:10px;right:10px;top:-140px;z-index:80;background:rgba(248,250,249,.97);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:22px;padding:12px 14px;display:flex;gap:11px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.2);transition:top .4s cubic-bezier(.2,.9,.3,1.15);cursor:pointer}
+#banner.show{top:58px}
+body.narrow #banner.show{top:10px}
+#banner .bi{width:38px;height:38px;border-radius:10px;background:var(--g8);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+#banner .bt{flex:1;min-width:0}
+#banner .bt small{font-size:11.5px;color:var(--mut);display:flex;justify-content:space-between}
+#banner .bt b{display:block;font-size:14px;margin-top:1px}
+#banner .bt p{font-size:13px;color:#3a4540;margin-top:1px}
+#atoast{position:absolute;left:50%;bottom:120px;transform:translate(-50%,20px);background:rgba(25,35,31,.92);color:#fff;padding:10px 16px;border-radius:99px;font-size:13.5px;opacity:0;transition:.25s;pointer-events:none;z-index:85;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+#atoast.show{opacity:1;transform:translate(-50%,0)}
+body.narrow #atoast{bottom:calc(90px + env(safe-area-inset-bottom))}
+#sheetBack{position:absolute;inset:0;background:rgba(10,20,15,.38);opacity:0;pointer-events:none;transition:.25s;z-index:86}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;border-radius:24px 24px 0 0;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.9,.3,1);z-index:87;padding:8px 18px 34px}
+body.narrow #sheet{padding-bottom:max(24px,calc(env(safe-area-inset-bottom) + 16px))}
+#app.sheetOn #sheetBack{opacity:1;pointer-events:auto}
+#app.sheetOn #sheet{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:#d5dbd8;margin:2px auto 12px}
+#sheet h2{font-size:20px;margin-bottom:10px}
+#sheet h4{font-size:13px;color:var(--mut);margin:16px 0 6px}
+.opt{display:block;width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;margin-bottom:8px}
+.opt b{display:block;font-size:15px}.opt small{font-size:12.5px;color:var(--mut)}
+.opt.on{border-color:var(--g6);background:var(--g0)}
+.trow{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+/* receipt */
+.receipt{position:relative;background:#fffef9;border:1px solid #eee7d6;border-radius:6px;padding:16px 18px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.7;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.receipt .c{text-align:center;font-weight:800}
+.receipt .l{display:flex;justify-content:space-between}
+.receipt hr{border:0;border-top:1px dashed #cfc6a8;margin:6px 0}
+.scanline{position:absolute;left:0;right:0;height:3px;background:#22c55e;box-shadow:0 0 12px 4px rgba(34,197,94,.5);top:0;animation:scan 1.4s ease-in-out infinite}
+@keyframes scan{50%{top:calc(100% - 3px)}}
+/* ---------- fridge ---------- */
+#fridgeFit{position:relative;flex:none;margin:4px 0 6px}
+#fridgeWrap{position:absolute;left:0;top:0;width:430px;height:560px;transform-origin:0 0}
+.fbody{position:absolute;left:56px;top:4px;width:310px;height:548px;border-radius:12px;background:#26292b;box-shadow:0 26px 44px rgba(30,50,40,.22)}
+.kick{position:absolute;left:64px;top:550px;width:294px;height:7px;background:#1a1c1d;border-radius:0 0 4px 4px}
+.comp{position:absolute;left:61px;width:300px}
+.comp.main{top:9px;height:330px}
+.comp.freezer{top:345px;height:202px}
+.inner{position:absolute;inset:0;border-radius:8px;background:linear-gradient(#c9d3d8,#e3e9ec);box-shadow:inset 0 0 0 6px #d8dfe3,inset 0 8px 24px rgba(0,0,0,.18);overflow:hidden;transition:background .4s}
+.comp.open .inner{background:linear-gradient(#fbfeff,#e6f0f5);box-shadow:inset 0 0 0 6px #e3e9ec,inset 0 10px 30px rgba(120,180,220,.25)}
+.door{position:absolute;top:0;bottom:0;transition:transform .6s cubic-bezier(.3,.85,.3,1);z-index:20;cursor:pointer}
+.door.l{left:0;width:calc(50% - 1.5px);transform-origin:100% 50%}
+.door.r{right:0;width:calc(50% - 1.5px);transform-origin:0 50%}
+.comp.open .door.l{transform:translateX(-100%) skewY(-7deg) scaleX(.34)}
+.comp.open .door.r{transform:translateX(100%) skewY(7deg) scaleX(.34)}
+.door.dw{left:0;right:0;display:flex;gap:3px}
+.door.dw{transform-origin:50% 100%}
+.comp.freezer.open .door.dw{transform:scaleY(.3)}
+.comp:not(.open) .inner{visibility:hidden;transition:visibility 0s .55s}
+.face{position:absolute;inset:0;border-radius:6px;transition:opacity .15s .2s;overflow:hidden}
+.face.front{background:linear-gradient(165deg,#ffffff 0%,#f3f2ef 45%,#e5e3de 100%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.07)}
+.face.front::after,.dwf::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.8) 0%,rgba(255,255,255,0) 32%);pointer-events:none}
+.face.fback{opacity:0;background:linear-gradient(90deg,#d6dcdf,#f1f3f4 50%,#dde2e5);box-shadow:inset 0 0 0 7px #cbd2d6,0 6px 14px rgba(0,0,0,.18)}
+.face.fback::before,.face.fback::after{content:"";position:absolute;left:14%;right:14%;height:11%;border-radius:0 0 6px 6px;border:3px solid rgba(150,175,188,.8);border-top:0;background:rgba(210,228,236,.6)}
+.face.fback::before{top:28%}.face.fback::after{top:64%}
+.comp.open .face.front{opacity:0}.comp.open .face.fback{opacity:1}
+.rgroove{position:absolute;bottom:0;left:0;right:0;height:8px;background:linear-gradient(#d9d7d2,#a8a6a1)}
+.dwf{flex:1;position:relative;border-radius:6px;overflow:hidden;background:linear-gradient(165deg,#e2d9cd,#d3c8ba 55%,#c6baab);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),0 4px 10px rgba(0,0,0,.08)}
+.dwf::before{content:"";position:absolute;top:0;left:0;right:0;height:8px;background:linear-gradient(#a89c8e,#c4b8a9)}
+.pulsehint{position:absolute;z-index:25;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;color:#5c6b72;background:rgba(255,255,255,.85);padding:6px 10px;border-radius:99px;white-space:nowrap;animation:hint 2.2s infinite}
+@keyframes hint{50%{transform:translate(-50%,-50%) scale(1.06)}}
+.shelfL{position:absolute;left:6px;right:25%;height:5px;background:rgba(150,195,215,.65);border-radius:2px;box-shadow:0 3px 5px rgba(0,0,0,.07)}
+.drawerL{position:absolute;left:6px;right:25%;top:64%;bottom:6px;border-radius:8px;background:rgba(195,228,240,.35);border:2px solid rgba(140,185,205,.6)}
+.pocket{position:absolute;right:6px;width:22%;height:9%;border-radius:0 0 6px 6px;background:rgba(195,225,238,.55);border:2px solid rgba(140,185,205,.6);border-top:0}
+.fi{position:absolute;width:17%;display:flex;flex-direction:column;align-items:center;font-size:31px;line-height:1;z-index:5;animation:pop .35s;text-align:center}
+.fi svg{width:33px;height:33px}
+.fi span{font-size:9.5px;color:#3c4a44;margin-top:2px;background:rgba(255,255,255,.8);border-radius:4px;padding:1px 3px;white-space:nowrap}
+.fi.big{font-size:42px;z-index:6}.fi.big svg{width:46px;height:46px}
+.fi.behind{transform:scale(.8);transform-origin:50% 100%;z-index:2;filter:brightness(.88) saturate(.8)}
+.comp.main.open .fi:hover{filter:drop-shadow(0 0 6px rgba(62,125,99,.6))}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.1)}100%{transform:none;opacity:1}}
+.fi.behind{animation:none}
+.cam{position:absolute;width:32px;height:16px;background:#2b2f31;border-radius:5px;z-index:9;display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 2px 4px rgba(0,0,0,.3)}
+.cam i{width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#8fc1ff,#0d1a2a 70%)}
+.cam b{width:4px;height:4px;border-radius:50%;background:#46e08a;box-shadow:0 0 4px #46e08a}
+.camtag{position:absolute;font-size:8.5px;font-weight:800;color:#fff;background:#2b2f31;padding:1px 4px;border-radius:4px;z-index:9;white-space:nowrap}
+.cone{position:absolute;z-index:8;opacity:0;pointer-events:none}
+.cone.top{left:6%;top:3%;width:72%;height:96%;background:linear-gradient(rgba(110,190,255,.5),rgba(110,190,255,0));-webkit-clip-path:polygon(50% 0,100% 100%,0 100%);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.cone.side{left:1%;top:22%;width:74%;height:44%;background:linear-gradient(90deg,rgba(110,190,255,.5),rgba(110,190,255,0));-webkit-clip-path:polygon(0 50%,100% 0,100% 100%);clip-path:polygon(0 50%,100% 0,100% 100%)}
+.cone.low{left:4%;top:60%;width:72%;height:38%;background:linear-gradient(rgba(110,190,255,.5),rgba(110,190,255,0));-webkit-clip-path:polygon(50% 0,100% 100%,0 100%);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:15;pointer-events:none}
+.snapping .flash{animation:flash .5s}
+.snapping .cone{animation:cone 1.1s}
+.snapping .cam b{background:#fff;box-shadow:0 0 8px 3px #fff}
+@keyframes flash{25%{opacity:.85}}
+@keyframes cone{20%,70%{opacity:1}}
+.fzlabel{position:absolute;left:10px;top:40%;font-size:10px;color:#6f7d84;background:rgba(255,255,255,.75);padding:2px 6px;border-radius:6px}
+.cmpbtn{margin-top:8px;padding:7px 14px;border-radius:99px;background:#fff;border:1px solid var(--g3);color:var(--g8);font-size:13px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.cmpbtn:active{transform:scale(.97)}
+.ctab{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.ctab th,.ctab td{border-top:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top;line-height:1.45}
+.ctab th{color:var(--mut);font-weight:600;width:22%}
+.ctab thead td{font-weight:800;color:var(--g9);border-top:0}
+.ctab td.us{background:var(--g0)}
+#fridgeCtl{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;min-height:38px}
+.ctlmsg{font-size:13px;color:var(--g8);background:#fff;padding:8px 12px;border-radius:99px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.ctlmsg.lv::before{content:"●";color:#2fbf71;margin-right:6px}
+.panel{width:min(100%,520px);background:#fff;border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.panel h4{font-size:14px;color:var(--g9);display:flex;justify-content:space-between;align-items:center}
+.panel h4 small{font-weight:400;color:var(--mut);font-size:12px}
+.trayItems{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ti{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;background:var(--g0);border:1.5px dashed var(--g3);font-size:14px;font-weight:600;animation:pop .3s}
+.ti .em{font-size:20px;line-height:1}.ti svg{width:22px;height:22px}
+.ti .tag{margin-left:0}
+.ti:active{transform:scale(.95)}
+.ti.dim{opacity:.55}
+.scn{list-style:none;margin-top:6px}
+.scn li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45;padding:6px 0;border-top:1px solid var(--line)}
+.scn li:first-child{border-top:0}
+.scn li i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--g3);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:#fff;margin-top:1px}
+.scn li.done i{background:var(--g6);border-color:var(--g6)}
+.scn li.done span{color:var(--mut);text-decoration:line-through}
+.scn li.cur span{font-weight:700;color:var(--g9)}
+#fToast{position:fixed;left:50%;top:76px;transform:translate(-50%,-10px);background:rgba(25,35,31,.93);color:#fff;padding:10px 16px;border-radius:14px;font-size:13.5px;opacity:0;transition:.25s;pointer-events:none;z-index:120;max-width:92vw;text-align:center;line-height:1.4}
+#fToast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(10,20,15,.45);display:none;align-items:center;justify-content:center;z-index:200;padding:16px}
+#modal.show{display:flex}
+#modal .box{background:#fff;border-radius:20px;max-width:560px;width:100%;max-height:86vh;overflow-y:auto;padding:22px 22px 18px;-webkit-user-select:text;user-select:text}
+#modal h2{font-size:20px;margin-bottom:8px}
+#modal h3{font-size:15px;margin:14px 0 6px;color:var(--g8)}
+#modal p,#modal li{font-size:14px;line-height:1.6;color:#3a4540}
+#modal ol,#modal ul{padding-left:20px}
+</style>
+</head>
+<body class="v-app">
+<header id="top">
+  <div class="brand"><b>🧊 AI 식재료 관리</b><span>인터랙티브 프로토타입 · 실제 AI가 아닌 시연용</span></div>
+  <div class="sim"><span class="simlbl">가상 날짜</span><b id="simDate"></b></div>
+  <div class="tbtns">
+    <button class="tb primary" data-a="nextDay">다음 날 ▶</button>
+    <button class="tb" data-a="demo">예시 상태</button>
+    <button class="tb" data-a="reset">처음부터</button>
+    <button class="tb icon" data-a="help">?</button>
+  </div>
+</header>
+<nav id="switcher"><button data-a="view" data-v="app">📱 앱 화면</button><button data-a="view" data-v="fridge">🧊 냉장고</button></nav>
+<main id="stage">
+  <section id="fridgePane">
+    <div class="paneHead"><b>우리 집 냉장고</b><small id="fridgeMeta"></small><button class="cmpbtn" data-a="compare">🆚 기존 AI 냉장고와 비교</button></div>
+    <div id="fridgeFit"><div id="fridgeWrap"></div></div>
+    <div id="fridgeCtl"></div>
+    <div class="panel" id="tray"></div>
+    <div class="panel" id="scenario"></div>
+  </section>
+  <section id="phonePane">
+    <div id="phoneBox"><div id="phone"><div id="island"></div>
+      <div id="app">
+        <div id="sbar"><span id="clock">9:41</span><span class="si">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#111"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#111"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#111"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#111"/></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.2-1.3C13.3 1.5 10.8.4 8 .4S2.7 1.5.8 3.3L2 4.6C3.6 3.1 5.7 2.2 8 2.2zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3C11.4 4.7 9.8 4 8 4s-3.4.7-4.6 1.8l1.2 1.3C5.5 6.3 6.7 5.8 8 5.8zm0 3.5c.5 0 .9.2 1.2.5L8 11.2 6.8 9.8c.3-.3.7-.5 1.2-.5z" fill="#111"/></svg>
+          <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="#111" opacity=".45"/><rect x="2" y="2" width="18" height="9" rx="2" fill="#111"/><rect x="24.5" y="4.5" width="2" height="4" rx="1" fill="#111" opacity=".45"/></svg>
+        </span></div>
+        <div id="screen"></div>
+        <nav id="tabs"></nav>
+        <div id="banner"></div>
+        <div id="atoast"></div>
+        <div id="sheetBack" data-a="closeSheet"></div>
+        <div id="sheet"></div>
+      </div>
+    </div></div>
+  </section>
+</main>
+<div id="fToast"></div>
+<div id="modal" data-a="closeModal"><div class="box" id="modalBox"></div></div>
+
+<script>
+"use strict";
+const PRESENTER=false;
+const $=s=>document.querySelector(s);
+const DAY=864e5;
+const base=(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()})();
+const WD="일월화수목금토";
+const dDate=d=>new Date(base+d*DAY);
+const fmtMD=d=>{const x=dDate(d);return (x.getMonth()+1)+"."+String(x.getDate()).padStart(2,"0")};
+const fmtLong=d=>{const x=dDate(d);return (x.getMonth()+1)+"월 "+x.getDate()+"일 ("+WD[x.getDay()]+")"};
+const iso=d=>{if(d==null)return "";const x=dDate(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const fromIso=s=>{if(!s)return null;const p=s.split("-").map(Number);return Math.round((new Date(p[0],p[1]-1,p[2]).getTime()-base)/DAY)};
+const nowStr=()=>{const n=new Date();return n.getHours()+":"+String(n.getMinutes()).padStart(2,"0")};
+const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1);return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b)};
+
+const SVG={
+ tofu:'<svg viewBox="0 0 40 40"><path d="M5 15 20 8l15 7-15 7z" fill="#fffdf6" stroke="#c9bf9f"/><path d="M5 15l15 7v12L5 27z" fill="#f2ebd5" stroke="#c9bf9f"/><path d="M35 15l-15 7v12l15-7z" fill="#e4d9b7" stroke="#c9bf9f"/></svg>',
+ kimchi:'<svg viewBox="0 0 40 40"><rect x="8" y="5" width="24" height="7" rx="2.5" fill="#2f7d5b"/><rect x="6" y="11" width="28" height="25" rx="5" fill="#eef5f8" stroke="#9fb6c2"/><path d="M9 20q11-7 22 0v11a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z" fill="#d9442b"/><path d="M13 24q3-2 5 1m4-2q3-2 5 1" stroke="#f6c7a0" stroke-width="1.5" fill="none"/></svg>'
+};
+const CAT={
+ tofu:{n:"두부",c:"가공식품",g:"proc",i:"svg:tofu",u:"팩",q:1,life:2,dated:true,place:"shelf",price:"1,500",
+  store:"제품에 표시된 보관 조건대로 냉장 보관해요.",prep:"깨끗한 칼과 도마로 자르고, 물기를 빼서 조리해요.",open:"남은 두부는 깨끗한 물에 잠기게 담아 밀폐 냉장하고, 물은 매일 갈아 주세요. 되도록 빨리 먹어요."},
+ milk:{n:"우유",c:"유제품",g:"dairy",i:"🥛",u:"개",q:1,life:3,dated:true,place:"door",price:"2,980",
+  store:"냉장 보관해요. 문 칸은 여닫을 때 온도 변화가 커서, 개봉 후에는 안쪽 칸이 더 좋아요.",prep:"마시기 전에 냄새와 덩어리가 없는지 확인해요.",open:"입구를 잘 닫아 냉장하고, 개봉 후에는 표시 기한과 관계없이 빨리 마셔요."},
+ egg:{n:"달걀",c:"유제품·달걀",g:"dairy",i:"🥚",u:"개",q:6,life:8,dated:true,place:"shelf",price:"6,480",
+  store:"냉장 보관하고, 뾰족한 쪽이 아래로 가게 두면 좋아요.",prep:"미리 씻으면 껍질 보호막이 손상돼요. 조리 직전에 씻어요.",open:"깨진 달걀은 바로 익혀 먹어요."},
+ onion:{n:"양파",c:"채소",g:"veg",i:"🧅",u:"개",q:2,dated:false,place:"crisper",
+  store:"통째로는 서늘하고 통풍이 잘되는 곳에도 둘 수 있어요.",prep:"껍질을 벗기고 흐르는 물에 씻어요.",open:"자른 양파는 랩이나 밀폐 용기에 담아 냉장하고 빨리 써요."},
+ lettuce:{n:"상추",c:"채소",g:"veg",i:"🥬",u:"봉",q:1,dated:false,place:"crisper",price:"2,000",
+  store:"키친타월로 감싸 밀폐 용기에 넣어 냉장해요.",prep:"흐르는 물에 여러 번 씻어요.",open:"물기를 잘 없애야 오래가요."},
+ apple:{n:"사과",c:"과일",g:"veg",i:"🍎",u:"개",q:3,dated:false,place:"crisper",
+  store:"비닐에 싸서 냉장하고, 다른 과일·채소와 따로 둬요(익게 만드는 가스가 나와요).",prep:"흐르는 물에 문질러 씻어요.",open:"자른 사과는 갈변을 막으려면 밀폐해 빨리 먹어요."},
+ kimchi:{n:"김치",c:"가공식품",g:"proc",i:"svg:kimchi",u:"통",q:1,life:30,dated:true,place:"shelf",
+  store:"냉장 보관하고, 꾹 눌러 공기가 닿지 않게 해요.",prep:"깨끗한 집게로 먹을 만큼만 덜어요.",open:"덜어 낸 김치는 다시 넣지 않아요."},
+ cheese:{n:"슬라이스 치즈",c:"유제품",g:"dairy",i:"🧀",u:"장",q:10,life:20,dated:true,place:"shelf",
+  store:"냉장 보관해요.",prep:"깨끗한 손이나 도구로 꺼내요.",open:"개봉 후에는 밀봉해서 빨리 먹어요."},
+ chicken:{n:"닭고기",c:"육류",g:"meat",i:"🍗",u:"팩",q:1,dated:false,place:"freezer",
+  store:"냉동 보관하고, 한 번 먹을 만큼 나눠 얼려요.",prep:"해동은 냉장실에서 하고, 다른 식재료와 도마를 따로 써요(교차오염 예방).",open:"해동한 고기는 다시 얼리지 않아요."},
+ icecream:{n:"아이스크림",c:"가공식품",g:"proc",i:"🍨",u:"개",q:1,dated:false,place:"freezer",
+  store:"냉동 보관해요.",prep:"-",open:"녹았다가 다시 언 제품은 식감과 품질이 떨어져요."}
+};
+const GROUPS=[["all","전체"],["veg","채소·과일"],["meat","육류·수산"],["dairy","유제품·달걀"],["proc","가공식품"]];
+const SLOTS={
+ A1:{x:5,y:11},A2:{x:22,y:11},A3:{x:39,y:11},A4:{x:56,y:11},
+ B0:{x:19,y:35,back:1},B1:{x:11,y:41},B2:{x:34,y:42},B3:{x:54,y:42},
+ C1:{x:6,y:73},C2:{x:27,y:73},C3:{x:48,y:73},
+ D1:{x:79,y:8},D2:{x:79,y:38},D3:{x:79,y:68},
+ F1:{x:10,y:9},F2:{x:36,y:10},F3:{x:62,y:10}
+};
+const ORDER={shelf:["A1","A2","A3","A4","B2","B3","B1","B0"],crisper:["C1","C2","C3","A4","A3"],door:["D1","D2","D3","A4"]};
+const isMain=s=>s&&s[0]!=="F"&&s!=="OUT";
+const RECIPES=[
+ {id:"r1",n:"두부 달걀 덮밥",t:15,i:"🍚",need:{tofu:1,egg:2,onion:1},extra:["간장"],steps:["두부는 깍둑썰기, 양파는 채 썰어요.","팬에 양파를 볶다가 두부를 넣고 노릇하게 익혀요.","간장 2큰술과 물 3큰술을 넣고 졸여요.","달걀을 풀어 넣고 반숙으로 익힌 뒤 밥 위에 올려요."]},
+ {id:"r2",n:"김치볶음밥",t:15,i:"🍳",need:{kimchi:0,egg:1,onion:1},extra:["밥"],steps:["김치와 양파를 잘게 썰어요.","기름 두른 팬에 양파, 김치 순서로 볶아요.","밥을 넣고 고루 볶아요.","달걀 프라이를 올려 마무리해요."]},
+ {id:"r3",n:"닭고기 양파 볶음",t:25,i:"🍗",need:{chicken:1,onion:1},extra:["고추장"],steps:["닭고기는 냉장실에서 해동해요.","한입 크기로 자르고 양파는 굵게 썰어요.","닭고기를 속까지 완전히 익힌 뒤 양파를 넣어요.","고추장 양념을 넣고 볶아요."]},
+ {id:"r4",n:"상추 사과 샐러드",t:10,i:"🥗",need:{lettuce:1,apple:1},extra:["드레싱"],steps:["상추를 흐르는 물에 씻고 물기를 빼요.","사과는 껍질째 얇게 썰어요.","그릇에 담고 드레싱을 뿌려요."]},
+ {id:"r5",n:"우유 달걀 토스트",t:10,i:"🍞",need:{milk:1,egg:2},extra:["식빵"],steps:["달걀과 우유를 섞어요.","식빵을 달걀물에 적셔요.","약불에서 앞뒤로 노릇하게 구워요."]},
+ {id:"r6",n:"치즈 달걀말이",t:10,i:"🧀",need:{egg:3,cheese:2},extra:[],steps:["달걀을 풀어 소금 약간을 넣어요.","팬에 얇게 부어 치즈를 올려요.","돌돌 말아 익힌 뒤 썰어요."]}
+];
+
+let S,uid=1;
+function init(){
+ uid=1;
+ S={day:0,cams:2,size:"일반 4도어",al:{d3:true,d1:true,d0:true},inv:[],phys:[],pending:[],notes:[],
+  door:{main:false,freezer:false},shot:null,steps:{shop:false,reg:false,next:false,cook:false},
+  screen:"home",param:null,stack:[],q:"",grp:"all",view:S&&S.view||"app",busy:false,sheet:null,cook:null,man:null,rc:null};
+ const P=(k,slot,o)=>{const p=Object.assign({pid:uid++,k,slot,printed:null,bag:false},o||{});S.phys.push(p);return p};
+ const R=(p,o)=>{S.inv.push(Object.assign({id:uid++,k:p.k,q:CAT[p.k].q,loc:"냉장",exp:null,regd:-3,pid:p.pid,opened:false},o||{}))};
+ R(P("kimchi","B1",{printed:18}),{exp:18,regd:-12,opened:true});
+ R(P("cheese","B0",{printed:9}),{exp:9,regd:-6});
+ R(P("onion","C1"),{regd:-2});
+ R(P("apple","C2"),{regd:-6});
+ R(P("chicken","F1"),{loc:"냉동",regd:-5});
+ R(P("icecream","F2"),{loc:"냉동",regd:-9});
+ ["tofu","milk","egg","lettuce"].forEach(k=>P(k,"OUT",{bag:true,printed:CAT[k].dated?CAT[k].life:null}));
+}
+const inv=id=>S.inv.find(v=>v.id==id);
+const phys=pid=>S.phys.find(p=>p.pid==pid);
+const pend=cid=>S.pending.find(c=>c.cid==cid);
+const occupied=slot=>S.phys.some(p=>p.slot===slot);
+const icon=k=>{const i=CAT[k].i;return i.startsWith("svg:")?SVG[i.slice(4)]:i};
+const visible=p=>!(SLOTS[p.slot]&&SLOTS[p.slot].back&&occupied("B1")&&S.cams<2);
+const dleft=v=>v.exp==null?null:v.exp-S.day;
+function badge(v){const d=dleft(v);
+ if(d==null)return v.loc==="냉동"?'<span class="badge gray">등록일</span>':'<span class="badge gray">확인 필요</span>';
+ if(d<0)return '<span class="badge r">기한 경과</span>';
+ if(d===0)return '<span class="badge r">D-day</span>';
+ if(d<=1)return '<span class="badge r">D-'+d+'</span>';
+ if(d<=3)return '<span class="badge o">D-'+d+'</span>';
+ return '<span class="badge">D-'+d+'</span>'}
+function isHidden(v){if(!v.pid||!S.shot)return false;const it=S.shot.items.find(x=>x.pid===v.pid);return it&&!it.vis}
+function rowHTML(v){const c=CAT[v.k];
+ const sub=v.exp!=null?v.loc+" · 소비기한 "+fmtMD(v.exp):(v.loc==="냉동"?"냉동 · 등록일 "+fmtMD(v.regd):v.loc+" · 날짜 확인 필요");
+ return '<button class="row" data-a="detail" data-id="'+v.id+'"><div class="ic">'+icon(v.k)+'</div><div class="rm"><b>'+c.n+(v.opened?'<em class="tag">개봉</em>':'')+(isHidden(v)?'<em class="tag w">가려짐</em>':'')+'</b><small>'+c.c+' · '+sub+'</small></div><div class="rr">'+badge(v)+'<small>'+v.q+c.u+'</small></div></button>'}
+const byExp=(a,b)=>(a.exp==null?999:a.exp)-(b.exp==null?999:b.exp);
+
+/* ---------- capture / recognition ---------- */
+function capture(){
+ const items=S.phys.filter(p=>isMain(p.slot)).map(p=>({pid:p.pid,k:p.k,slot:p.slot,vis:visible(p),conf:88+(p.pid*7)%11}));
+ S.shot={time:nowStr(),day:S.day,items,cams:S.cams};
+ S.pending=S.pending.filter(c=>c.t==="receipt");
+ let nNew=0,nMiss=0,nHid=0;
+ for(const it of items){
+  if(S.inv.some(v=>v.pid===it.pid))continue;
+  const loose=S.inv.find(v=>v.k===it.k&&!v.pid&&v.loc==="냉장");
+  if(loose&&it.vis){loose.pid=it.pid;
+   if(loose.exp==null&&CAT[it.k].dated){loose.exp=phys(it.pid).printed;addNote({title:"소비기한 자동 입력",body:CAT[it.k].n+" · 포장 날짜를 읽어 "+fmtMD(loose.exp)+"로 채웠어요",kind:"g",icon:"📷",itemId:loose.id})}
+   continue}
+  if(!it.vis){S.pending.push({cid:uid++,t:"hidden",pid:it.pid,k:"",q:1,exp:null});nHid++;continue}
+  const c=CAT[it.k];
+  S.pending.push({cid:uid++,t:"new",pid:it.pid,k:it.k,q:c.q,exp:c.dated?phys(it.pid).printed:null,ocr:c.dated,conf:it.conf});nNew++;
+ }
+ for(const v of S.inv){if(v.loc!=="냉장"||!v.pid)continue;const p=phys(v.pid);if(!p||!isMain(p.slot)){S.pending.push({cid:uid++,t:"missing",inv:v.id,k:v.k});nMiss++}}
+ if(["tofu","milk","egg"].every(k=>S.phys.some(p=>p.k===k&&isMain(p.slot))))S.steps.shop=true;
+ return {nNew,nMiss,nHid};
+}
+function afterCapture(r){
+ const parts=[];if(r.nNew)parts.push("새 식재료 후보 "+r.nNew+"개");if(r.nMiss)parts.push("사라진 재료 "+r.nMiss+"개");if(r.nHid)parts.push("가려진 물체 "+r.nHid+"개");
+ if(parts.length)banner("📷","냉장고 촬영 완료",parts.join(" · ")+" — 눌러서 확인하세요",()=>goTab("cam"));
+ else banner("📷","냉장고 촬영 완료","변화가 없어요. 목록이 최신 상태예요",null);
+ renderAll();
+}
+function snapAnim(cb){const m=$(".comp.main");if(m){m.classList.remove("snapping");void m.offsetWidth;m.classList.add("snapping")}setTimeout(cb,550)}
+function regCand(c){
+ if(!c.k){atoast("식품명을 선택해 주세요");return false}
+ const v={id:uid++,k:c.k,q:Math.max(1,c.q||1),loc:"냉장",exp:c.exp,regd:S.day,pid:c.pid||null,opened:false};
+ if(c.t==="receipt"){const p=S.phys.find(p=>p.k===c.k&&isMain(p.slot)&&!S.inv.some(x=>x.pid===p.pid));
+  if(p){v.pid=p.pid;if(v.exp==null&&CAT[c.k].dated)v.exp=p.printed;S.pending=S.pending.filter(x=>!(x.t==="new"&&x.pid===p.pid))}}
+ S.inv.push(v);S.pending=S.pending.filter(x=>x!==c);
+ const d=dleft(v);if(d!=null&&d<=3&&d>=0)addNote({title:d<=1?"소비기한 임박":"소비기한 D-"+d,body:CAT[v.k].n+" · "+(d===0?"오늘까지":d===1?"내일까지":d+"일 남음"),kind:d<=1?"r":"o",icon:"⏰",itemId:v.id,silent:true});
+ if(["tofu","milk","egg"].every(k=>S.inv.some(x=>x.k===k)))S.steps.reg=true;
+ return true;
+}
+function removeItem(v,alsoPhys){S.inv=S.inv.filter(x=>x!==v);if(alsoPhys&&v.pid)S.phys=S.phys.filter(p=>p.pid!==v.pid);S.pending=S.pending.filter(c=>!(c.t==="missing"&&c.inv===v.id))}
+
+/* ---------- notes / alerts ---------- */
+function addNote(o){S.notes.unshift(Object.assign({id:uid++,day:S.day,read:false},o))}
+function genAlerts(){const fresh=[];
+ for(const v of S.inv){const c=CAT[v.k];const d=dleft(v);
+  if(d!=null){
+   if(d===3&&S.al.d3)fresh.push({title:"소비기한 D-3",body:c.n+" · 3일 남음",kind:"o",icon:"⏰",itemId:v.id});
+   if(d===1&&S.al.d1)fresh.push({title:"소비기한 임박",body:c.n+" · 내일까지",kind:"r",icon:"⏰",itemId:v.id});
+   if(d===0&&S.al.d0)fresh.push({title:"오늘까지예요",body:c.n+" · 오늘 안에 드세요",kind:"r",icon:"⏰",itemId:v.id});
+   if(d===-1)fresh.push({title:"기한이 지났어요",body:c.n+" · 상태를 확인하고 처리하세요 (레시피 추천에서 제외)",kind:"r",icon:"⚠️",itemId:v.id});
+  }else if(v.loc==="냉장"&&S.day-v.regd===3)fresh.push({title:"날짜 확인 필요",body:c.n+" · 날짜가 없는 식재료예요. 상태를 확인해 주세요",kind:"i",icon:"🔎",itemId:v.id});
+ }
+ const rank={r:0,o:1,i:2,g:3};fresh.sort((a,b)=>rank[a.kind]-rank[b.kind]);
+ fresh.slice().reverse().forEach(addNote);
+ return fresh;
+}
+function nextDay(silent){
+ S.day++;if(S.steps.reg)S.steps.next=true;
+ const f=genAlerts();renderAll();
+ if(silent)return;
+ if(f.length){const t=f[0];banner(t.icon,t.title,t.body+(f.length>1?" 외 "+(f.length-1)+"건":""),()=>{const v=inv(t.itemId);if(v&&t.kind==="r")goTab("notes");else goTab("notes")})}
+ else banner("🌙","하루가 지났어요",fmtLong(S.day)+" · 새 알림이 없어요",null);
+}
+
+/* ---------- recipes ---------- */
+const avail=k=>S.inv.filter(v=>v.k===k&&v.q>0&&(v.exp==null||v.exp>=S.day)).sort(byExp);
+function recs(){
+ return RECIPES.map(r=>{const keys=Object.keys(r.need);let have=0,urg=99,un=null;const exp=[];
+  keys.forEach(k=>{const a=avail(k);if(a.length){have++;a.forEach(v=>{const d=dleft(v);if(d!=null&&d<urg){urg=d;un=CAT[k].n}})}else if(S.inv.some(v=>v.k===k))exp.push(k)});
+  return {r,have,nk:keys.length,total:keys.length+r.extra.length,urg,urgentName:urg<=3?un:null,expired:exp}})
+ .filter(x=>x.have>0&&x.have>=Math.ceil(x.nk/2)).sort((a,b)=>(Math.min(a.urg,4)-Math.min(b.urg,4))||(b.have/b.nk-a.have/a.nk));
+}
+
+/* ---------- app screens ---------- */
+const hd=(title,opt)=>{opt=opt||{};return '<div class="hd">'+(opt.back?'<button class="back" data-a="back">‹</button>':'')+'<div class="grow">'+(opt.sub?'<div class="sub">'+opt.sub+'</div>':'')+'<h1>'+title+'</h1></div>'+(opt.right||"")+'</div>'};
+const stepper=(val,f,id,unit)=>'<span class="stepper"><button data-a="step" data-f="'+f+'" data-id="'+id+'" data-d="-1">−</button><span>'+val+(unit||"")+'</span><button data-a="step" data-f="'+f+'" data-id="'+id+'" data-d="1">+</button></span>';
+const SCR={
+ home(){
+  const urgent=S.inv.filter(v=>v.exp!=null&&v.exp-S.day<=3).sort(byExp);
+  const nodate=S.inv.filter(v=>v.exp==null&&v.loc==="냉장");
+  const top=recs()[0];const np=S.pending.length;
+  return hd("나의 냉장고",{sub:fmtLong(S.day),right:'<button class="iconbtn" data-a="settings" aria-label="설정">⚙︎</button>'})
+  +(np?'<button class="card alertcard" data-a="tab" data-t="cam"><span style="font-size:20px">📷</span><b>확인할 인식 결과 '+np+'개</b><span>›</span></button>':"")
+  +'<div class="card camstat"><div class="live"></div><div><b>냉장고 카메라 '+S.cams+'대 연결됨</b><small>'+S.size+' 냉장고 · 마지막 촬영 '+(S.shot?S.shot.time:"아직 없음")+'</small></div></div>'
+  +'<div class="stats"><button class="stat" data-a="tab" data-t="list"><b>'+S.inv.length+'</b><small>전체</small></button><button class="stat r" data-a="tab" data-t="list"><b>'+urgent.length+'</b><small>임박(3일)</small></button><button class="stat o" data-a="tab" data-t="list"><b>'+nodate.length+'</b><small>확인 필요</small></button></div>'
+  +'<div class="card"><button class="ch" data-a="tab" data-t="list"><b>임박 식재료 '+urgent.length+'개</b><span>›</span></button>'+(urgent.length?urgent.slice(0,4).map(rowHTML).join(""):'<p class="empty">3일 안에 기한이 끝나는 재료가 없어요 👍</p>')+'</div>'
+  +(top?'<button class="card rec" data-a="rdetail" data-id="'+top.r.id+'"><div class="sub">오늘 뭐 먹지?</div><b>'+top.r.i+' '+top.r.n+'</b><small>보유 재료 '+top.have+'/'+top.total+' · 약 '+top.r.t+'분'+(top.urgentName?' · '+josa(top.urgentName,"을","를")+' 먼저 써요':'')+'</small></button>':"")
+  +(nodate.length?'<div class="card"><div class="ch"><b>날짜 확인 필요 '+nodate.length+'개</b></div><p class="note">날짜가 표시되지 않은 재료는 기한을 임의로 정하지 않고, 등록일과 보관 안내로 관리해요.</p>'+nodate.map(rowHTML).join("")+'</div>':"");
+ },
+ list(){
+  return hd("식재료 목록",{right:'<button class="iconbtn" data-a="manual" aria-label="직접 추가">＋</button>'})
+  +'<div class="search"><span>🔍</span><input id="q" type="search" placeholder="식재료 검색" value="'+S.q.replace(/"/g,"")+'" data-in="q" autocomplete="off"></div>'
+  +'<div class="chips">'+GROUPS.map(g=>'<button class="chip '+(S.grp===g[0]?"on":"")+'" data-a="grp" data-g="'+g[0]+'">'+g[1]+'</button>').join("")+'</div>'
+  +'<div id="listBody">'+listBody()+'</div>';
+ },
+ cam(){
+  const np=S.pending;
+  return hd("카메라 인식",{sub:"촬영 → AI 인식 → 사용자 확인 → 등록"})+snapCard()
+  +(np.length?'<div class="hd" style="padding-bottom:6px"><div class="grow"><b style="font-size:16px">확인이 필요해요 ('+np.length+')</b></div>'+(np.some(c=>c.t==="new"||c.t==="receipt")?'<button class="btn sm" data-a="regAll">모두 등록</button>':"")+'</div>'+np.map(pcard).join(""):'<div class="card"><p class="empty">확인할 인식 결과가 없어요.<br>냉장고 문을 열었다 닫으면 자동으로 촬영돼요.</p></div>')
+  +'<div class="acts"><button class="btn sec" data-a="shoot"><i>📷</i>지금 촬영</button><button class="btn sec" data-a="receipt"><i>🧾</i>영수증 스캔</button><button class="btn sec" data-a="manual"><i>✏️</i>직접 추가</button></div>'
+  +'<p class="note" style="padding:0 20px">사진만으로 실제 소비기한이나 식품의 안전 여부를 확정하지 않아요. 인식 결과는 항상 사용자가 확인해요.</p>';
+ },
+ recipe(){
+  const L=recs();const exp=S.inv.filter(v=>v.exp!=null&&v.exp<S.day);
+  return hd("오늘 뭐 먹지?",{sub:"임박 재료 + 보유 재료 일치도 순"})
+  +(exp.length?'<div class="card" style="background:#fff5f5"><p class="note" style="margin:0">⚠️ 기한이 지난 재료('+exp.map(v=>CAT[v.k].n).join(", ")+')는 추천에서 뺐어요.</p></div>':"")
+  +(L.length?L.map((x,i)=>recCard(x,i===0)).join(""):'<div class="card"><p class="empty">지금 재료로 추천할 레시피가 없어요.<br>장보기 후 재료를 등록해 보세요.</p></div>')
+  +'<p class="note" style="padding:0 20px">시연용 예시 레시피예요. 알레르기와 식품 상태는 직접 확인하세요.</p>';
+ },
+ notes(){
+  const urgentExists=S.inv.some(v=>v.exp!=null&&v.exp-S.day<=1&&v.exp>=S.day);
+  return hd("알림 센터",{right:S.notes.some(n=>!n.read)?'<button class="btn sm sec" data-a="readAll">모두 읽음</button>':""})
+  +'<div class="card">'+(S.notes.length?S.notes.map(n=>{const v=inv(n.itemId);
+    return '<button class="row nrow '+(n.read?"":"unread")+'" data-a="note" data-id="'+n.id+'"><div class="ic '+n.kind+'">'+(v?icon(v.k):n.icon)+'</div><div class="rm"><b>'+n.title+'</b><small style="white-space:normal">'+n.body+'</small></div><div class="rr"><small>'+ago(n.day)+'</small>'+(v?badge(v):"")+'</div></button>'}).join(""):'<p class="empty">아직 알림이 없어요.<br>위쪽 <b>다음 날 ▶</b>을 눌러 시간을 보내 보세요.</p>')+'</div>'
+  +(urgentExists?'<div class="pad"><button class="btn full" data-a="tab" data-t="recipe">임박 재료로 추천 레시피 보기</button></div>':"")
+  +'<p class="note" style="padding:8px 20px 0">알림 시점: '+[S.al.d3?"D-3":"",S.al.d1?"D-1":"",S.al.d0?"당일":""].filter(Boolean).join(" · ")+' (설정에서 변경)</p>';
+ },
+ detail(id){const v=inv(id);if(!v)return hd("식재료 상세",{back:1})+'<p class="empty">목록에서 삭제된 재료예요.</p>';
+  const c=CAT[v.k];
+  return hd("식재료 상세",{back:1})
+  +'<div class="hero"><div class="ic xl">'+icon(v.k)+'</div><div class="grow"><h2>'+c.n+'</h2><small>'+c.c+(isHidden(v)?' · 지난 촬영에서 가려짐':'')+'</small></div>'+badge(v)+'</div>'
+  +'<div class="card"><div class="kv"><span>수량</span>'+stepper(v.q,"vq",v.id)+' '+c.u+'</div>'
+  +'<div class="kv"><span>보관 위치</span><div class="seg"><button class="'+(v.loc==="냉장"?"on":"")+'" data-a="vloc" data-id="'+v.id+'" data-l="냉장">냉장</button><button class="'+(v.loc==="냉동"?"on":"")+'" data-a="vloc" data-id="'+v.id+'" data-l="냉동">냉동</button></div></div>'
+  +'<div class="kv"><span>소비기한</span><input type="date" data-in="vexp" data-id="'+v.id+'" value="'+iso(v.exp)+'">'+(v.exp==null?'<em class="tag">미표시</em>':"")+'</div>'
+  +'<div class="kv"><span>등록일</span><b>'+fmtMD(v.regd)+'</b></div>'
+  +'<div class="kv"><span>개봉</span><button class="tog '+(v.opened?"on":"")+'" data-a="vopen" data-id="'+v.id+'"><i></i></button></div></div>'
+  +'<div class="card info"><h3>🧊 보관 방법</h3><p>'+c.store+'</p><h3>🔪 손질 방법</h3><p>'+c.prep+'</p><h3>📦 개봉 후'+(v.opened?' <em class="tag w">개봉함</em>':'')+'</h3><p>'+c.open+'</p><small class="src">식약처·식품안전나라 식품 보관 안내 참고 · 제품에 표시된 보관 조건을 우선하세요</small></div>'
+  +'<div class="pad"><button class="btn full sec" data-a="tab" data-t="recipe">이 재료로 레시피 보기</button><button class="btn full danger" data-a="vdel" data-id="'+v.id+'">다 먹었어요 · 목록에서 삭제</button></div>';
+ },
+ rdetail(id){const r=RECIPES.find(x=>x.id===id);const x=recs().find(y=>y.r.id===id);
+  const rows=Object.keys(r.need).map(k=>{const a=avail(k);const c=CAT[k];const amt=r.need[k];
+   const st=a.length?badge(a[0]):(S.inv.some(v=>v.k===k)?'<span class="badge r">기한 경과 · 제외</span>':'<span class="badge gray">없음</span>');
+   return '<div class="il"><div class="ic">'+icon(k)+'</div><div class="grow"><b>'+c.n+'</b> <small style="color:var(--mut)">'+(amt?amt+c.u:"조금")+'</small></div>'+st+'</div>'}).join("")
+   +r.extra.map(e=>'<div class="il"><div class="ic">🛒</div><div class="grow"><b>'+e+'</b> <small style="color:var(--mut)">추가 필요</small></div><span class="badge gray">미보유</span></div>').join("");
+  return hd(r.n,{back:1,sub:"약 "+r.t+"분 · 보유 재료 "+(x?x.have:0)+"/"+(Object.keys(r.need).length+r.extra.length)})
+  +'<div class="card"><div class="ch"><b>재료</b></div>'+rows+'</div>'
+  +'<div class="card"><div class="ch"><b>조리 순서</b></div><ol class="steps">'+r.steps.map(s=>"<li>"+s+"</li>").join("")+'</ol></div>'
+  +'<div class="pad"><button class="btn full" data-a="cook" data-id="'+r.id+'">🍽️ 요리 완료 · 사용한 재료 정리</button></div>';
+ }
+};
+function recCard(x,first){const r=x.r;
+ const chips=Object.keys(r.need).map(k=>{const a=avail(k);const c=CAT[k];if(!a.length)return '<span class="no">'+c.n+'</span>';const d=dleft(a[0]);return '<span class="'+(d!=null&&d<=1?"u":"")+'">'+c.n+(d!=null&&d<=3?" D-"+d:"")+'</span>'}).join("")+r.extra.map(e=>'<span class="no">+'+e+'</span>').join("");
+ return '<button class="card" data-a="rdetail" data-id="'+r.id+'"'+(first?' style="border:1.5px solid var(--g4)"':"")+'><div class="rcard"><div class="ri">'+r.i+'</div><div class="rm">'+(first?'<small style="color:var(--g6);font-weight:700">추천 1순위</small>':"")+'<b style="font-size:16.5px">'+r.n+'</b><small>보유 재료 '+x.have+'/'+x.total+' · 약 '+r.t+'분'+(x.urgentName?' · '+josa(x.urgentName,"을","를")+' 먼저 써요':'')+'</small><div class="ing">'+chips+'</div></div></div></button>'}
+function listBody(){
+ const q=S.q.trim();
+ const L=S.inv.filter(v=>(S.grp==="all"||CAT[v.k].g===S.grp)&&(!q||CAT[v.k].n.includes(q))).sort(byExp);
+ if(!L.length)return '<div class="card"><p class="empty">'+(S.inv.length?"조건에 맞는 재료가 없어요.":"등록된 재료가 없어요.")+'</p></div>';
+ const g=["냉장","냉동"].map(loc=>{const a=L.filter(v=>v.loc===loc);return a.length?'<div class="card"><div class="ch"><b>'+(loc==="냉장"?"🧊 냉장":"❄️ 냉동")+' '+a.length+'</b></div>'+a.map(rowHTML).join("")+'</div>':""}).join("");
+ return g;
+}
+function snapCard(){
+ if(!S.shot)return '<div class="card"><p class="empty">아직 촬영된 사진이 없어요.<br>냉장고 문을 열고 닫으면 자동으로 촬영돼요.</p></div>';
+ const its=S.shot.items;const vis=its.filter(i=>i.vis).length;const hid=its.length-vis;
+ const bx=its.map(it=>{const s=SLOTS[it.slot];return '<div class="bb '+(it.vis?"":"q ")+(s.back?"back":"")+'" style="left:'+s.x+'%;top:'+s.y+'%;z-index:'+(s.back?1:3)+'"><em>'+(it.vis?CAT[it.k].n+" "+it.conf+"%":"가려짐 ?")+'</em><i style="font-style:normal">'+icon(it.k)+'</i></div>'}).join("");
+ return '<div class="card"><div class="mini"><div class="shelf" style="top:31%"></div><div class="shelf" style="top:60%"></div><div class="drawer"></div>'+bx+'</div><div class="cap">촬영 '+S.shot.time+' · 카메라 '+S.shot.cams+'대 · 인식 '+vis+'개'+(hid?' · 가려짐 '+hid+'개':'')+'</div></div>';
+}
+function pcard(c){
+ const opts=(sel,blank)=>(blank?'<option value="">선택하세요</option>':"")+Object.keys(CAT).filter(k=>CAT[k].place!=="freezer").map(k=>'<option value="'+k+'"'+(k===sel?" selected":"")+'>'+CAT[k].n+'</option>').join("");
+ if(c.t==="missing"){const v=inv(c.inv);if(!v)return "";const n=CAT[v.k].n;
+  return '<div class="card pc"><div class="pch"><div class="ic">'+icon(v.k)+'</div><div class="rm"><small>사라진 재료</small><b>'+josa(n,"이","가")+' 보이지 않아요</b></div></div><p class="note">냉장고에서 꺼낸 것 같아요. 다 먹었나요?</p><div class="btns"><button class="btn sm ghost" data-a="mkeep" data-cid="'+c.cid+'">아직 있어요</button><button class="btn sm" data-a="mate" data-cid="'+c.cid+'">다 먹었어요</button></div></div>'}
+ if(c.t==="hidden")
+  return '<div class="card pc warn"><div class="pch"><div class="ic o">❔</div><div class="rm"><small>가려진 물체 감지</small><b>안쪽에 무언가 있어요</b></div></div><p class="note">앞의 물건에 가려져 카메라 '+S.cams+'대로는 확인이 어려워요. 직접 입력하거나, 설정에서 카메라를 추가해 보세요.</p>'
+  +'<div class="kv"><span>식품명</span><select data-in="pk" data-cid="'+c.cid+'">'+opts(c.k,1)+'</select></div><div class="kv"><span>소비기한</span><input type="date" data-in="pexp" data-cid="'+c.cid+'" value="'+iso(c.exp)+'"></div>'
+  +'<div class="btns"><button class="btn sm ghost" data-a="pno" data-cid="'+c.cid+'">다음에</button><button class="btn sm" data-a="pyes" data-cid="'+c.cid+'">직접 등록</button></div></div>';
+ const ck=CAT[c.k];
+ return '<div class="card pc"><div class="pch"><div class="ic">'+icon(c.k)+'</div><div class="rm"><small>'+(c.t==="new"?"식품 후보 인식 완료 · 신뢰도 "+c.conf+"%":"🧾 영수증에서 인식")+'</small><b>'+ck.n+'</b></div></div>'
+ +'<div class="kv"><span>식품명</span><select data-in="pk" data-cid="'+c.cid+'">'+opts(c.k)+'</select><small style="color:var(--mut)">틀리면 고쳐요</small></div>'
+ +'<div class="kv"><span>수량</span>'+stepper(c.q,"pq",c.cid)+' '+ck.u+'</div>'
+ +'<div class="kv"><span>소비기한</span><input type="date" data-in="pexp" data-cid="'+c.cid+'" value="'+iso(c.exp)+'">'+(c.ocr?'<em class="tag ok">포장 날짜 OCR</em>':'<em class="tag">날짜 미표시</em>')+'</div>'
+ +(!c.ocr?'<p class="note">'+(c.t==="receipt"?"영수증에는 소비기한이 없어요. 냉장고에 넣으면 카메라가 포장 날짜를 읽어 채워요.":"포장에 날짜가 보이지 않아요. 직접 입력하거나, 비워 두면 등록일 기준으로 관리해요.")+'</p>':"")
+ +'<div class="btns"><button class="btn sm ghost" data-a="pno" data-cid="'+c.cid+'">아니에요</button><button class="btn sm" data-a="pyes" data-cid="'+c.cid+'">확인 · 등록</button></div></div>';
+}
+function ago(d){const n=S.day-d;return n<=0?"오늘":n===1?"어제":n+"일 전"}
+
+/* ---------- sheets ---------- */
+const SHEETS={
+ settings(){
+  return '<div class="grab"></div><h2>설정</h2><h4>냉장고 크기 · 카메라 (탈부착형)</h4>'
+  +[["원룸 소형",1,"상단 1대"],["일반 4도어",2,"상단 + 측면"],["대형 양문형",3,"상단 + 측면 + 채소칸"]].map(o=>'<button class="opt '+(S.cams===o[1]?"on":"")+'" data-a="setcam" data-c="'+o[1]+'" data-n="'+o[0]+'"><b>'+o[0]+' · 카메라 '+o[1]+'대</b><small>'+o[2]+'</small></button>').join("")
+  +'<p class="note">냉장고 크기에 맞춰 카메라 개수와 위치를 정해요. 1대면 앞 물건에 가려진 안쪽 칸을 못 볼 수 있어요.</p>'
+  +'<h4>알림 시점</h4>'+[["d3","D-3 알림"],["d1","D-1 알림"],["d0","당일 알림"]].map(a=>'<div class="trow"><span>'+a[1]+'</span><button class="tog '+(S.al[a[0]]?"on":"")+'" data-a="altog" data-k="'+a[0]+'"><i></i></button></div>').join("")
+  +'<h4>개인정보</h4><p class="note">촬영은 사용자 동의 후에만 하고, 사진은 인식이 끝나면 삭제해요(시연용 설정).</p><div style="height:12px"></div><button class="btn full" data-a="closeSheet">완료</button>';
+ },
+ manual(){const m=S.man;const c=CAT[m.k];
+  return '<div class="grab"></div><h2>직접 추가</h2><div class="kv"><span>식재료</span><select class="fsel" data-in="mk">'+Object.keys(CAT).map(k=>'<option value="'+k+'"'+(k===m.k?" selected":"")+'>'+CAT[k].n+'</option>').join("")+'</select></div>'
+  +'<div class="kv"><span>수량</span>'+stepper(m.q,"mq",0)+' '+c.u+'</div>'
+  +'<div class="kv"><span>보관</span><div class="seg"><button class="'+(m.loc==="냉장"?"on":"")+'" data-a="mloc" data-l="냉장">냉장</button><button class="'+(m.loc==="냉동"?"on":"")+'" data-a="mloc" data-l="냉동">냉동</button></div></div>'
+  +'<div class="kv"><span>소비기한</span><input type="date" data-in="mexp" value="'+iso(m.exp)+'"><small style="color:var(--mut)">모르면 비워 두세요</small></div>'
+  +'<div style="height:14px"></div><button class="btn full" data-a="manSave">등록</button>';
+ },
+ receipt(){const rc=S.rc;
+  const lines=rc.keys.map(k=>'<div class="l"><span>'+CAT[k].n+' x'+(k==="egg"?"6":"1")+'</span><span>'+CAT[k].price+'</span></div>').join("")||'<div class="l"><span>(새로 산 재료 없음)</span><span>-</span></div>';
+  return '<div class="grab"></div><h2>🧾 영수증 스캔</h2><div class="receipt">'+(rc.done?"":'<div class="scanline"></div>')+'<div class="c">흑석 동네마트</div><div class="c" style="font-weight:400">'+fmtLong(S.day)+' 18:42</div><hr>'+lines+'<hr><div class="l"><b>합계</b><b>-</b></div></div>'
+  +(rc.done?(rc.keys.length?'<p class="note">구매한 식재료 '+rc.keys.length+'개를 찾았어요. 영수증에는 소비기한이 없어서, 날짜는 포장 OCR이나 직접 입력으로 채워요.</p><button class="btn full" data-a="rcAdd">인식 후보에 추가</button>':'<p class="note">새로 산 재료가 없어요.</p><button class="btn full sec" data-a="closeSheet">닫기</button>'):'<p class="note" style="text-align:center">영수증을 읽는 중…</p>');
+ },
+ cook(){const ck=S.cook;const r=RECIPES.find(x=>x.id===ck.rid);
+  const rows=Object.keys(ck.use).map(k=>{const a=avail(k)[0];const c=CAT[k];return '<div class="il"><div class="ic">'+icon(k)+'</div><div class="grow"><b>'+c.n+'</b><br><small style="color:var(--mut)">남은 수량 '+a.q+c.u+' → '+Math.max(0,a.q-ck.use[k])+c.u+'</small></div>'+stepper(ck.use[k],"cq",k)+'</div>'}).join("");
+  return '<div class="grab"></div><h2>사용한 재료 정리</h2><p class="note">'+r.n+'에 실제로 쓴 수량을 확인해 주세요. 다 쓴 재료는 목록에서 빠져요.</p>'+rows+'<div style="height:14px"></div><button class="btn full" data-a="cookSave">확인</button>';
+ }
+};
+function openSheet(k){S.sheet=k;renderSheet();$("#app").classList.add("sheetOn")}
+function closeSheet(){S.sheet=null;$("#app").classList.remove("sheetOn")}
+function renderSheet(){if(S.sheet)$("#sheet").innerHTML=SHEETS[S.sheet]()}
+
+/* ---------- render ---------- */
+const TABS=[["home","홈",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'],
+ ["list","목록",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.2" fill="currentColor"/><circle cx="3.5" cy="12" r="1.2" fill="currentColor"/><circle cx="3.5" cy="18" r="1.2" fill="currentColor"/></svg>'],
+ ["cam","인식",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'],
+ ["recipe","레시피",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18a9 9 0 0 1-18 0zM8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4"/></svg>'],
+ ["notes","알림",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>']];
+const tabOf=s=>({detail:"list",rdetail:"recipe"})[s]||s;
+function renderApp(keepScroll){
+ const sc=$("#screen");const st=sc.scrollTop;
+ sc.innerHTML=SCR[S.screen](S.param);
+ if(keepScroll)sc.scrollTop=st;else sc.scrollTop=0;
+ const cur=tabOf(S.screen);const unread=S.notes.filter(n=>!n.read).length;
+ $("#tabs").innerHTML=TABS.map(t=>{const dot=t[0]==="cam"&&S.pending.length?'<span class="dot">'+S.pending.length+'</span>':t[0]==="notes"&&unread?'<span class="dot">'+unread+'</span>':"";
+  return t[0]==="cam"?'<button class="tab '+(cur===t[0]?"on":"")+'" data-a="tab" data-t="cam"><span class="camb">'+t[2]+'</span>'+t[1]+dot+'</button>':'<button class="tab '+(cur===t[0]?"on":"")+'" data-a="tab" data-t="'+t[0]+'">'+t[2]+t[1]+dot+'</button>'}).join("");
+ renderSheet();
+}
+function renderTop(){$("#simDate").textContent=fmtLong(S.day);
+ document.querySelectorAll("#switcher button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.view))}
+function itemHTML(p,clickable){const s=SLOTS[p.slot];const c=CAT[p.k];const big=p.k==="kimchi";
+ return '<button class="fi'+(big?" big":"")+(s.back?" behind":"")+'" '+(clickable?'data-a="takeOut" data-pid="'+p.pid+'"':'data-a="fzItem"')+' style="left:'+s.x+'%;top:'+s.y+'%">'+icon(p.k)+'<span>'+c.n+'</span></button>'}
+function renderFridge(){
+ const camPos=[{x:44,y:0.5,tag:"AI 카메라",tx:56,ty:0.5,cone:"top"},{x:-1,y:47,r:1,tag:"측면",tx:1,ty:52,cone:"side"},{x:44,y:61,tag:"채소칸",tx:56,ty:61,cone:"low"}].slice(0,S.cams);
+ const mainItems=S.phys.filter(p=>isMain(p.slot)).map(p=>itemHTML(p,true)).join("");
+ const fzItems=S.phys.filter(p=>p.slot&&p.slot[0]==="F").map(p=>itemHTML(p,false)).join("");
+ $("#fridgeWrap").innerHTML='<div class="fbody"></div><div class="kick"></div>'
+ +'<div class="comp freezer'+(S.door.freezer?" open":"")+'"><div class="inner">'+fzItems+'<span class="fzlabel">❄️ 냉동실 · 카메라 미설치(직접/영수증 등록)</span></div>'
+ +'<div class="door dw" data-a="door" data-d="freezer"><div class="dwf"></div><div class="dwf"></div></div></div>'
+ +'<div class="comp main'+(S.door.main?" open":"")+'"><div class="inner"><div class="shelfL" style="top:31%"></div><div class="shelfL" style="top:60%"></div><div class="drawerL"></div>'
+ +'<div class="pocket" style="top:22%"></div><div class="pocket" style="top:52%"></div><div class="pocket" style="top:82%"></div>'
+ +camPos.map(c=>'<div class="cam" style="left:'+c.x+'%;top:'+c.y+'%;'+(c.r?"transform:rotate(90deg);transform-origin:0 0;left:6%;":"")+'"><i></i><b></b></div><div class="camtag" style="left:'+(c.r?8:c.tx)+'%;top:'+c.ty+'%">'+c.tag+'</div><div class="cone '+c.cone+'"></div>').join("")
+ +mainItems+'<div class="flash"></div></div>'
+ +'<div class="door l" data-a="door" data-d="main"><div class="face front"><div class="rgroove"></div></div><div class="face fback"></div></div>'
+ +'<div class="door r" data-a="door" data-d="main"><div class="face front"><div class="rgroove"></div></div><div class="face fback"></div></div>'
+ +(!S.door.main&&!S.shot?'<div class="pulsehint">👆 눌러서 문 열기</div>':"")+'</div>';
+ $("#fridgeMeta").textContent=S.size+" (AI 기능 없는 일반 모델) · 탈부착 카메라 "+S.cams+"대 · 마지막 촬영 "+(S.shot?S.shot.time:"없음");
+ $("#fridgeCtl").innerHTML=S.door.main?'<span class="ctlmsg lv">문 열림 감지 · 닫힐 때 촬영해요</span><button class="btn sm" data-a="door" data-d="main">문 닫기 · 촬영</button>'
+  :'<span class="ctlmsg">냉장실 문을 눌러 열어 보세요</span>';
+ const out=S.phys.filter(p=>p.slot==="OUT");
+ $("#tray").innerHTML='<h4>냉장고 밖 <small>'+(S.door.main?"눌러서 냉장고에 넣기":"문을 연 뒤 눌러서 넣어요")+'</small></h4><div class="trayItems">'
+  +(out.length?out.map(p=>'<button class="ti'+(S.door.main?"":" dim")+'" data-a="putIn" data-pid="'+p.pid+'"><span class="em">'+icon(p.k)+'</span>'+CAT[p.k].n+(p.bag?'<em class="tag w">장 봐 옴</em>':'<em class="tag">꺼냄</em>')+'</button>').join(""):'<p class="note" style="margin:0">비어 있어요. 냉장고 안 재료를 누르면 꺼낼 수 있어요.</p>')+'</div>';
+ const sc=$("#scenario");
+ if(!PRESENTER){sc.style.display="none";return}
+ const st=S.steps;const list=[
+  ["shop","냉장실 문 열기 → 장 봐 온 두부·우유·달걀 넣기 → 문 닫기(자동 촬영)","“자취생이 장을 보고 와서 평소처럼 냉장고에 넣습니다. 문이 닫히는 순간, 기존 냉장고에 붙인 카메라가 내부를 촬영해요.”"],
+  ["reg","앱 ‘인식’ 탭 → 후보 확인 → 모두 등록","“AI가 찾은 식재료 후보를 사용자가 확인합니다. 포장 날짜는 OCR로 읽고, 날짜가 없는 상추 같은 재료는 기한을 임의로 정하지 않아요. 틀리면 바로 고칠 수 있습니다.”"],
+  ["next","위쪽 ‘다음 날 ▶’ → 두부 임박 알림","“하루가 지나면 두부 소비기한 하루 전 알림이 옵니다. 냉장고를 열지 않아도 무엇을 먼저 먹어야 할지 알 수 있어요.”"],
+  ["cook","레시피 → 두부 달걀 덮밥 → 요리 완료 → 수량 정리","“임박한 두부를 먼저 쓰는 레시피를 추천하고, 요리한 뒤 쓴 만큼 수량을 정리합니다. 다 쓴 두부는 목록에서 빠져요.”"]];
+ const curI=list.findIndex(l=>!st[l[0]]);
+ sc.innerHTML='<h4>🎤 발표 시나리오 <small>발표자용 · 하루 사용 흐름</small></h4><ul class="scn">'+list.map((l,i)=>'<li class="'+(st[l[0]]?"done":i===curI?"cur":"")+'"><i>'+(st[l[0]]?"✓":"")+'</i><span>'+(i+1)+". "+l[1]+'<br><small style="color:var(--mut);font-weight:400;text-decoration:none;display:block;margin-top:3px">'+l[2]+'</small></span></li>').join("")+'</ul>'
+  +'<p class="note" style="margin-top:8px"><b>추가 시연(질문 대비)</b><br>· 한계: ⚙︎ 설정에서 카메라를 1대로 → 문 열고 닫기 → 김치통 뒤 치즈가 ‘가려짐’ → “그래서 냉장고 크기별로 카메라 개수를 맞춥니다”<br>· 꺼내기: 문 열고 우유 누르기 → 문 닫기 → ‘사라진 재료’ 확인<br>· 영수증: 인식 탭 → 영수증 스캔 → 날짜는 영수증에 없어서 포장 OCR로 채움<br>· 막히면 위쪽 ‘예시 상태’(두부 D-1) 또는 ‘처음부터’</p>'+'<p class="note" style="margin-top:8px"><b>Q. 이미 AI 냉장고가 있지 않나요?</b><br>· 삼성 비스포크 AI 패밀리허브: 냉장실 <b>상단 내장 카메라 1대</b>가 넣고 빼는 식재료를 인식(신선식품 수십 종 + 포장식품), 2026년형은 제미나이·OCR로 라벨까지 읽음. 냉동실은 인식 안 됨. 가격 약 390만~580만 원대.<br>· 우리: <b>지금 쓰는 냉장고에 붙이는 카메라 + 앱</b> → 교체 비용 없음, 냉장고 크기에 맞춰 카메라 여러 대(상단+측면)로 안쪽 가림 보완, 날짜 없는 재료는 기한을 임의로 정하지 않음.<br>· 한계도 같음: 냉동실은 저온·결로 문제로 직접/영수증 등록.</p>';
+}
+function renderAll(keep){renderTop();renderFridge();renderApp(keep);layout()}
+
+/* ---------- feedback ---------- */
+let bT,aT,fT;
+function banner(ic,title,body,act){
+ if(document.body.classList.contains("narrow")&&S.view==="fridge"){fToast("📱 앱 알림 · "+title+"<br>"+body+(act?"<br><b>눌러서 앱에서 보기 ›</b>":""),act?()=>{setView("app");act()}:null);return}
+ const b=$("#banner");b.innerHTML='<div class="bi">'+ic+'</div><div class="bt"><small><span>식재료 관리</span><span>지금</span></small><b>'+title+'</b><p>'+body+'</p></div>';
+ b.onclick=()=>{b.classList.remove("show");if(act)act()};
+ b.classList.remove("show");void b.offsetWidth;b.classList.add("show");clearTimeout(bT);bT=setTimeout(()=>b.classList.remove("show"),5200);
+}
+function atoast(m){const t=$("#atoast");t.textContent=m;t.classList.add("show");clearTimeout(aT);aT=setTimeout(()=>t.classList.remove("show"),2000)}
+function fToast(m,act,ms){const t=$("#fToast");t.innerHTML=m;t.classList.add("show");t.onclick=()=>{t.classList.remove("show");if(act)act()};clearTimeout(fT);fT=setTimeout(()=>t.classList.remove("show"),ms||4200)}
+function toast(m){if(document.body.classList.contains("narrow")&&S.view==="fridge")fToast(m,null,2000);else if(!document.body.classList.contains("narrow")&&m.indexOf("냉장고")===0)fToast(m,null,2000);else atoast(m)}
+
+/* ---------- navigation ---------- */
+function go(s,p){S.stack.push([S.screen,S.param]);S.screen=s;S.param=p;renderApp()}
+function goTab(t){S.stack=[];S.screen=t;S.param=null;closeSheet();if(document.body.classList.contains("narrow"))setView("app");renderApp()}
+function setView(v){S.view=v;document.body.classList.toggle("v-app",v==="app");document.body.classList.toggle("v-fridge",v==="fridge");renderTop();layout()}
+
+/* ---------- actions ---------- */
+const A={
+ tab:d=>goTab(d.t),
+ back:()=>{const p=S.stack.pop();if(p){S.screen=p[0];S.param=p[1]}else{S.screen="home";S.param=null}renderApp()},
+ detail:d=>go("detail",+d.id),
+ rdetail:d=>go("rdetail",d.id),
+ view:d=>setView(d.v),
+ help:()=>{$("#modalBox").innerHTML=HELP;$("#modal").classList.add("show")},
+ compare:()=>{$("#modalBox").innerHTML=COMPARE;$("#modal").classList.add("show")},
+ closeModal:(d,el,e)=>{if(e.target.id==="modal"||e.target.dataset.a==="closeModal")$("#modal").classList.remove("show")},
+ nextDay:()=>nextDay(),
+ reset:()=>{init();closeSheet();renderAll();fToast("처음 상태로 돌아왔어요",null,1600)},
+ demo:()=>{buildDemo();closeSheet();renderAll();fToast("예시 상태: 장보기 다음 날 (두부 D-1 · 우유 D-2 · 달걀 D-7)",null,2600)},
+ settings:()=>openSheet("settings"),
+ closeSheet:()=>closeSheet(),
+ setcam:d=>{S.cams=+d.c;S.size=d.n;renderAll(true);atoast("카메라 "+d.c+"대 · 다음 촬영부터 적용돼요")},
+ altog:d=>{S.al[d.k]=!S.al[d.k];renderSheet()},
+ grp:d=>{S.grp=d.g;$("#listBody").innerHTML=listBody();document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c.dataset.g===d.g))},
+ door:d=>{if(S.busy)return;const k=d.d;
+  if(k==="freezer"){S.door.freezer=!S.door.freezer;renderFridge();return}
+  if(!S.door.main){S.door.main=true;renderFridge();return}
+  S.busy=true;snapAnim(()=>{S.door.main=false;renderFridge();fToast("📡 사진 전송 → AI 인식 중…",null,1100);
+   setTimeout(()=>{S.busy=false;afterCapture(capture())},1000)})},
+ putIn:d=>{if(!S.door.main){toast("냉장고 문을 먼저 열어 주세요");return}const p=phys(d.pid);const slot=(ORDER[CAT[p.k].place]||ORDER.shelf).find(s=>!occupied(s));
+  if(!slot){toast("냉장고에 자리가 없어요");return}p.slot=slot;renderFridge()},
+ takeOut:d=>{if(!S.door.main)return;const p=phys(d.pid);p.slot="OUT";p.bag=false;renderFridge()},
+ fzItem:()=>toast("냉동실은 카메라가 없어서 앱에서 직접 관리해요"),
+ shoot:()=>{if(S.busy)return;S.busy=true;atoast("📷 원격 촬영 중…");snapAnim(()=>{setTimeout(()=>{S.busy=false;afterCapture(capture())},700)})},
+ step:d=>{const n=+d.d;
+  if(d.f==="pq"){const c=pend(d.id);c.q=Math.max(1,c.q+n)}
+  else if(d.f==="vq"){const v=inv(d.id);v.q=Math.max(0,v.q+n);if(v.q===0){removeItem(v,true);atoast(CAT[v.k].n+" 다 먹음 · 목록에서 뺐어요");A.back();renderFridge();return}}
+  else if(d.f==="cq"){const a=avail(d.id)[0];S.cook.use[d.id]=Math.min(a.q,Math.max(0,S.cook.use[d.id]+n));renderSheet();return}
+  else if(d.f==="mq"){S.man.q=Math.max(1,S.man.q+n);renderSheet();return}
+  renderApp(true)},
+ pyes:d=>{const c=pend(d.cid);if(regCand(c)){atoast(CAT[c.k].n+" 등록 완료");renderAll(true)}},
+ pno:d=>{S.pending=S.pending.filter(c=>c.cid!=d.cid);renderAll(true)},
+ regAll:()=>{const L=S.pending.filter(c=>c.t==="new"||c.t==="receipt");let n=0;L.forEach(c=>{if(regCand(c))n++});atoast(n+"개 등록 완료");renderAll(true)},
+ mate:d=>{const c=pend(d.cid);const v=inv(c.inv);if(v)removeItem(v,true);S.pending=S.pending.filter(x=>x!==c);atoast("목록에서 뺐어요");renderAll(true)},
+ mkeep:d=>{S.pending=S.pending.filter(x=>x.cid!=d.cid);renderAll(true)},
+ receipt:()=>{const keys=[...new Set(S.phys.filter(p=>p.bag||(p.printed!=null&&["tofu","milk","egg","lettuce"].includes(p.k))).map(p=>p.k))].filter(k=>["tofu","milk","egg","lettuce"].includes(k)&&!S.inv.some(v=>v.k===k)&&!S.pending.some(c=>c.k===k&&c.t==="receipt"));
+  S.rc={keys,done:false};openSheet("receipt");setTimeout(()=>{if(S.sheet==="receipt"){S.rc.done=true;renderSheet()}},1500)},
+ rcAdd:()=>{S.rc.keys.forEach(k=>S.pending.push({cid:uid++,t:"receipt",k,q:CAT[k].q,exp:null,ocr:false}));closeSheet();goTab("cam");atoast("영수증 후보 "+S.rc.keys.length+"개 추가")},
+ manual:()=>{S.man={k:"tofu",q:1,loc:"냉장",exp:null};openSheet("manual")},
+ mloc:d=>{S.man.loc=d.l;renderSheet()},
+ manSave:()=>{const m=S.man;const v={id:uid++,k:m.k,q:m.q,loc:m.loc,exp:m.exp,regd:S.day,pid:null,opened:false};
+  if(m.loc==="냉장"){const p=S.phys.find(p=>p.k===m.k&&isMain(p.slot)&&!S.inv.some(x=>x.pid===p.pid));if(p){v.pid=p.pid;S.pending=S.pending.filter(x=>!(x.t==="new"&&x.pid===p.pid))}}
+  S.inv.push(v);if(["tofu","milk","egg"].every(k=>S.inv.some(x=>x.k===k)))S.steps.reg=true;closeSheet();atoast(CAT[m.k].n+" 등록 완료");renderAll(true)},
+ vloc:d=>{inv(d.id).loc=d.l;renderApp(true)},
+ vopen:d=>{const v=inv(d.id);v.opened=!v.opened;renderApp(true)},
+ vdel:d=>{const v=inv(d.id);removeItem(v,true);atoast(CAT[v.k].n+" · 목록에서 뺐어요");A.back();renderFridge()},
+ note:d=>{const n=S.notes.find(x=>x.id==d.id);n.read=true;if(inv(n.itemId))go("detail",n.itemId);else renderApp(true)},
+ readAll:()=>{S.notes.forEach(n=>n.read=true);renderApp(true)},
+ cook:d=>{const r=RECIPES.find(x=>x.id===d.id);const use={};Object.keys(r.need).forEach(k=>{const a=avail(k)[0];if(a)use[k]=Math.min(a.q,r.need[k])});
+  if(!Object.keys(use).length){atoast("가진 재료가 없어요");return}S.cook={rid:r.id,use};openSheet("cook")},
+ cookSave:()=>{const ck=S.cook;let gone=[];Object.keys(ck.use).forEach(k=>{const a=avail(k)[0];if(!a)return;a.q-=ck.use[k];if(a.q<=0){removeItem(a,true);gone.push(CAT[k].n)}});
+  S.steps.cook=true;closeSheet();goTab("list");atoast(gone.length?gone.join(", ")+" 다 써서 목록에서 뺐어요":"남은 수량을 업데이트했어요");renderAll(true)}
+};
+function buildDemo(){init();
+ ["tofu","milk","egg","lettuce"].forEach(k=>{const p=S.phys.find(p=>p.k===k&&p.slot==="OUT");p.slot=(ORDER[CAT[k].place]).find(s=>!occupied(s))});
+ capture();S.pending.filter(c=>c.t==="new").forEach(c=>regCand(c));S.pending=[];S.notes.forEach(n=>n.read=true);
+ nextDay(true);S.screen="home";S.stack=[];
+}
+
+/* ---------- inputs ---------- */
+document.addEventListener("click",e=>{const el=e.target.closest("[data-a]");if(!el)return;const f=A[el.dataset.a];if(f){e.preventDefault();f(el.dataset,el,e)}});
+document.addEventListener("input",e=>{const el=e.target;if(el.dataset.in==="q"){S.q=el.value;$("#listBody").innerHTML=listBody()}});
+document.addEventListener("change",e=>{const el=e.target;const k=el.dataset.in;if(!k)return;
+ if(k==="pk"){const c=pend(el.dataset.cid);c.k=el.value;if(c.t==="new"&&el.value){const p=phys(c.pid);c.ocr=CAT[el.value].dated&&p&&p.k===el.value;c.exp=c.ocr?p.printed:c.exp;c.q=CAT[el.value].q}renderApp(true)}
+ else if(k==="pexp"){const c=pend(el.dataset.cid);c.exp=fromIso(el.value)}
+ else if(k==="vexp"){const v=inv(el.dataset.id);v.exp=fromIso(el.value);renderApp(true)}
+ else if(k==="mk"){S.man.k=el.value;S.man.q=CAT[el.value].q;S.man.loc=CAT[el.value].place==="freezer"?"냉동":"냉장";renderSheet()}
+ else if(k==="mexp"){S.man.exp=fromIso(el.value)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeSheet();$("#modal").classList.remove("show")}});
+
+/* ---------- layout / scaling ---------- */
+function layout(){
+ const narrow=window.innerWidth<860;document.body.classList.toggle("narrow",narrow);
+ if(!narrow){const pp=$("#phonePane");const W=pp.clientWidth,H=pp.clientHeight;const s=Math.min(1.05,(H-28)/868,(W-28)/414);
+  $("#phoneBox").style.width=414*s+"px";$("#phoneBox").style.height=868*s+"px";$("#phone").style.transform="scale("+s+")"}
+ else{$("#phoneBox").style.width="";$("#phoneBox").style.height="";$("#phone").style.transform=""}
+ const fp=$("#fridgePane");const fw=fp.clientWidth-24;const fh=fp.clientHeight;
+ let fs=Math.min(1.15,fw/430,Math.max(narrow?.6:.55,(fh-(narrow?250:280))/560));
+ $("#fridgeFit").style.width=430*fs+"px";$("#fridgeFit").style.height=560*fs+"px";$("#fridgeWrap").style.transform="scale("+fs+")";
+}
+window.addEventListener("resize",layout);
+window.addEventListener("orientationchange",()=>setTimeout(layout,200));
+function tick(){const n=new Date();$("#clock").textContent=((n.getHours()%12)||12)+":"+String(n.getMinutes()).padStart(2,"0")}
+const COMPARE='<h2>🆚 기존 AI 냉장고와 무엇이 다른가요?</h2><p>이미 AI 냉장고(예: 삼성 비스포크 AI 패밀리허브)는 냉장고 안 카메라로 식재료를 인식해요. 우리는 같은 원리를 <b>지금 쓰는 냉장고에 붙이는 방식</b>으로 가져왔어요.</p>'
++'<table class="ctab"><thead><tr><th></th><td>기존 AI 냉장고</td><td class="us">우리 서비스</td></tr></thead><tbody>'
++'<tr><th>구매</th><td>냉장고를 새로 사야 함 (약 390만~580만 원대)</td><td class="us">지금 냉장고 그대로 + 탈부착 카메라</td></tr>'
++'<tr><th>카메라</th><td>냉장실 상단 내장 1대</td><td class="us">냉장고 크기에 맞춰 상단·측면 등 1~3대 (안쪽 가림 보완)</td></tr>'
++'<tr><th>인식</th><td>비전 AI + 2026년형은 제미나이·OCR로 라벨까지</td><td class="us">비전 AI 후보 인식 + 포장 날짜 OCR, 사용자가 확인 후 등록</td></tr>'
++'<tr><th>날짜</th><td>등록 품목 외에는 직접 설정</td><td class="us">날짜 없는 재료는 기한을 임의로 정하지 않고 등록일·보관 안내로 관리</td></tr>'
++'<tr><th>냉동실</th><td>인식 안 됨</td><td class="us">카메라 없음(저온·결로) → 직접·영수증 등록</td></tr>'
++'<tr><th>확인 화면</th><td>냉장고 스크린 + 앱</td><td class="us">스마트폰 앱 (알림·레시피·보관법)</td></tr>'
++'</tbody></table><p style="margin-top:12px;color:#98a29d;font-size:12.5px">기존 제품 정보는 2026년 공개 자료(삼성전자 뉴스룸·서비스 안내, 언론 보도) 기준이며, 모델과 지역에 따라 다를 수 있어요. 가격은 온라인 판매가 예시예요.</p><div style="height:12px"></div><button class="btn full" data-a="closeModal">닫기</button>';
+const HELP='<h2>사용법</h2><p><b>평범한 냉장고 + 탈부착 AI 카메라 + 스마트폰 앱</b>의 동작을 직접 눌러 보는 시연용 프로토타입이에요. 실제 AI가 아니라 미리 정한 인식 결과를 보여 줘요.</p>'
++'<h3>냉장고</h3><ul><li>냉장실 문을 누르면 열리고, 다시 누르거나 ‘문 닫기’를 누르면 닫히면서 자동 촬영돼요.</li><li>문을 연 상태에서 ‘냉장고 밖’ 재료를 누르면 넣고, 냉장고 안 재료를 누르면 꺼내요.</li><li>냉동실은 카메라가 없어서(저온·결로) 앱에서 직접 관리해요.</li></ul>'
++'<h3>앱</h3><ul><li><b>홈</b>: 임박 재료, 카메라 상태, 오늘의 추천 레시피</li><li><b>목록</b>: 분류, 검색, 상세(보관·손질법, 수량, 날짜 수정)</li><li><b>인식</b>: 촬영 결과 확인·수정 후 등록, 영수증 스캔, 직접 추가</li><li><b>레시피</b>: 임박 재료부터 쓰는 추천, 요리 후 수량 정리</li><li><b>알림</b>: D-3 · D-1 · 당일, 날짜 확인 필요</li></ul>'
++'<h3>위쪽 버튼</h3><ul><li><b>다음 날 ▶</b>: 가상 날짜를 하루 넘겨 알림을 받아요.</li><li><b>예시 상태</b>: 장보기 다음 날로 바로 가요(두부 D-1).</li><li><b>처음부터</b>: 초기화해요.</li></ul>'
++'<p style="margin-top:12px;color:#98a29d;font-size:12.5px">화면의 날짜·식재료·레시피는 예시예요. 보관 안내는 식약처·식품안전나라 자료를 참고했어요.</p><div style="height:12px"></div><button class="btn full" data-a="closeModal">닫기</button>';
+
+S=null;init();renderAll();tick();setInterval(tick,15000);
+setTimeout(layout,50);
+</script>
+</body>
+</html>
